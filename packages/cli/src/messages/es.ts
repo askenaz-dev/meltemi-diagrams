@@ -473,6 +473,7 @@ Opciones:
   --port <n>       El puerto, 7373 por defecto; 0 elige uno libre
   --folder <dir>   Validar y previsualizar los archivos de esta carpeta en vez de proyectos de la nube
   --host <url>     El servicio: MELTEMI_HOST, si no https://diagrams.meltemi.dev
+  --preview-content-only  Enviar el dibujo y su informe JSON como bloques de contenido
 
 Códigos de salida: 0 detenido, 2 error de uso, un puerto en uso o una carpeta que no existe.
 `,

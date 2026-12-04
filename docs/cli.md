@@ -255,11 +255,12 @@ line printed is the server's address; each call leaves one line on standard erro
 milliseconds and its code, never its arguments). The command runs until Ctrl+C (`SIGINT`) or
 `SIGTERM`, and exits 0.
 
-| Option           | What it does                                                                           |
-| ---------------- | -------------------------------------------------------------------------------------- |
-| `--port <n>`     | The port, 7373 by default; 0 picks a free one                                          |
-| `--folder <dir>` | Serves `validate` and `preview` over the files of a folder, with no account or network |
-| `--host <url>`   | The service, as for `login`                                                            |
+| Option                   | What it does                                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| `--port <n>`             | The port, 7373 by default; 0 picks a free one                                                       |
+| `--folder <dir>`         | Serves `validate` and `preview` over the files of a folder, with no account or network              |
+| `--host <url>`           | The service, as for `login`                                                                         |
+| `--preview-content-only` | Sends the drawing and JSON report as content blocks for clients that otherwise show only the report |
 
 It starts without a sign-in: each tool then answers `auth.required`, and a `login` made meanwhile is
 used by the next call. It listens on `127.0.0.1` only, and refuses (before reading anything) a `Host`

@@ -151,6 +151,8 @@ export interface ServeHooks {
   readonly unexpected?: (error: unknown) => void;
   /** Checks every result against the tool's output schema: one that does not fit is `internal`. */
   readonly checkOutput?: boolean;
+  /** Tools that return only the content blocks and omit their advertised output schema. */
+  readonly contentOnly?: ReadonlySet<string>;
 }
 
 function defaultUnexpected(error: unknown): void {
@@ -216,16 +218,21 @@ export function registerTools(
   for (const definition of catalogue) {
     const handler = handlers[definition.name];
     if (!handler) throw new Error(`the tool ${definition.name} has no handler`);
+    const contentOnly = hooks.contentOnly?.has(definition.name) ?? false;
     server.registerTool(
       definition.name,
       {
         title: definition.title,
         description: definition.description,
         inputSchema: lenient(definition.input),
-        outputSchema: definition.output,
+        ...(contentOnly ? {} : { outputSchema: definition.output }),
         annotations: { title: definition.title, ...definition.annotations },
       },
-      (checked: Checked<unknown>) => call(definition, handler, checked, hooks),
+      async (checked: Checked<unknown>) => {
+        const result = await call(definition, handler, checked, hooks);
+        if (contentOnly) delete result.structuredContent;
+        return result;
+      },
     );
   }
 }

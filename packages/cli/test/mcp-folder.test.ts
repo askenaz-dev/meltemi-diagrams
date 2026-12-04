@@ -84,6 +84,39 @@ describe("mdg mcp --folder", () => {
     expect(pngSize(image!.data!).width).toBe(report["width"]);
   }, 60_000);
 
+  it("serves the rendering and revision as content blocks for selected clients", async () => {
+    const portable = await startMcp(["--folder", folder, "--preview-content-only"], {
+      cwd: scratch.root,
+      env,
+    });
+    try {
+      const { tools } = await (await portable.connect()).listTools();
+      expect(tools.find((tool) => tool.name === "preview")?.outputSchema).toBeUndefined();
+      expect(tools.find((tool) => tool.name === "validate")?.outputSchema).toBeDefined();
+      const path = "diagrams/payment.meltemi";
+      const revision = ok(await mcp.call("preview", { path, format: "svg" }))["revision"];
+      for (const format of ["svg", "png"]) {
+        const result = await portable.call("preview", { path, format });
+        expect(result.isError).not.toBe(true);
+        expect(result.structuredContent).toBeUndefined();
+        const [image, report] = result.content;
+        expect(JSON.parse(report!.text!)).toMatchObject({ format, revision });
+        if (format === "svg") {
+          expect(image!.text).toContain("<svg");
+        } else {
+          expect(image!.mimeType).toBe("image/png");
+          expect(pngSize(image!.data!).width).toBeGreaterThan(0);
+        }
+      }
+      const refused = await portable.call("preview", { path: "../secret.meltemi" });
+      expect(refused.isError).toBe(true);
+      expect(refused.structuredContent).toBeUndefined();
+      expect(JSON.parse(refused.content[0]!.text!)).toMatchObject({ code: "path.invalid" });
+    } finally {
+      expect(await portable.stop()).toBe(0);
+    }
+  }, 60_000);
+
   it("draws the file as it is on disk at each call", async () => {
     mkdirSync(join(folder, "drafts"), { recursive: true });
     const file = join(folder, "drafts", "edited.meltemi");
