@@ -433,6 +433,7 @@ Options:
   --port <n>       The port, 7373 by default; 0 picks a free one
   --folder <dir>   Validate and preview the files of this folder instead of cloud projects
   --host <url>     The service: MELTEMI_HOST, else https://diagrams.meltemi.dev
+  --preview-content-only  Send the drawing and JSON report as content blocks
   --stdio          Serve over standard input and output, for a client that starts the server
                    itself (a plugin): no port, no key; it ends when its input closes
 

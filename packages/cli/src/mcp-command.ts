@@ -108,6 +108,7 @@ export const mcpCommand: CloudCommand = async (args, context) => {
     folder?: string;
     host?: string;
     port?: string;
+    "preview-content-only"?: boolean;
     stdio?: boolean;
     help?: boolean;
   };
@@ -118,6 +119,7 @@ export const mcpCommand: CloudCommand = async (args, context) => {
         folder: { type: "string" },
         host: { type: "string" },
         port: { type: "string" },
+        "preview-content-only": { type: "boolean" },
         stdio: { type: "boolean" },
         help: { type: "boolean", short: "h" },
       },
@@ -169,6 +171,7 @@ export const mcpCommand: CloudCommand = async (args, context) => {
   const hooks: ServeHooks = {
     refusal: cloudRefusal,
     checkOutput: true,
+    ...(values["preview-content-only"] ? { contentOnly: new Set(["preview"]) } : {}),
     log: (line) => context.stderr(`${line}\n`),
     // The message of an error never holds a secret (the context's output is redacted too).
     unexpected: (error) =>

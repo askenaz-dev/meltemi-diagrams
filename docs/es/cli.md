@@ -288,12 +288,13 @@ servicio no gasta CPU en ellas. La primera línea que imprime es la dirección d
 llamada deja una línea en la salida de error (la herramienta, sus milisegundos y su código, nunca
 sus argumentos). El comando sigue hasta Ctrl+C (`SIGINT`) o `SIGTERM`, y termina con 0.
 
-| Opción           | Qué hace                                                                          |
-| ---------------- | --------------------------------------------------------------------------------- |
-| `--port <n>`     | El puerto, 7373 por defecto; 0 elige uno libre                                    |
-| `--folder <dir>` | Sirve `validate` y `preview` sobre los archivos de una carpeta, sin cuenta ni red |
-| `--host <url>`   | El servicio, como en `login`                                                      |
-| `--stdio`        | Sirve por la entrada y la salida estándar en vez de un puerto                     |
+| Opción                   | Qué hace                                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `--port <n>`             | El puerto, 7373 por defecto; 0 elige uno libre                                                             |
+| `--folder <dir>`         | Sirve `validate` y `preview` sobre los archivos de una carpeta, sin cuenta ni red                          |
+| `--host <url>`           | El servicio, como en `login`                                                                               |
+| `--preview-content-only` | Envía el dibujo y su informe JSON como bloques de contenido para los clientes que solo muestran el informe |
+| `--stdio`                | Sirve por la entrada y la salida estándar en vez de un puerto                                              |
 
 Arranca sin sesión iniciada: cada herramienta responde entonces `auth.required`, y un `login` hecho
 mientras tanto lo usa la llamada siguiente. Escucha solo en `127.0.0.1`, y rechaza (antes de leer
