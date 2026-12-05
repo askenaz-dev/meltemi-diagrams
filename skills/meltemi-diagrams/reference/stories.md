@@ -5,6 +5,11 @@ changes the diagram: scenes reveal, hide, highlight, focus, frame, trace and dra
 deterministic clock, and may switch to another view of the same system. Write the diagram first,
 then the story below it (or in another file that imports the diagram).
 
+Write a story when the person asks to be shown or walked through a flow step by step. "Animate
+this arrow" or "animate the diagram" is not a story: it is `animate` on the diagram's relations,
+an effect that loops in the diagram's ordinary view ([language.md](language.md#animate)). A
+story's `trace` plays once, inside its scene, and shows nowhere but in the story.
+
 ```text
 story purchase for checkout {
   title "A purchase"
@@ -151,11 +156,11 @@ inspect again. Do not silently extract parallel children, move transitions or in
 ## Checking a story
 
 ```bash
-pnpm mdg validate path/to/sheet.meltemi
+mdg validate path/to/sheet.meltemi
 ```
 
 ```bash
-pnpm mdg export path/to/sheet.meltemi --story purchase --at 2.4s
+mdg export path/to/sheet.meltemi --story purchase --at 2.4s
 ```
 
 `--story` writes `<stem>.<story>.svg`: the end of the story, or the frame at `--at`. Export a few
@@ -167,5 +172,5 @@ motion, a static view, a text summary, zoom, hover cards and a detail panel (`--
 fragment for an existing page):
 
 ```bash
-pnpm mdg export path/to/sheet.meltemi --story purchase --format html
+mdg export path/to/sheet.meltemi --story purchase --format html
 ```

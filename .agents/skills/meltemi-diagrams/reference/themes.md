@@ -51,6 +51,7 @@ Tokens (numbers without a unit or with `px`):
 | `background`, `surface`, `ink`, `muted`, `line`, `connector`, `band`, `bandLine`, `tag`, `tagText`, `accent`, `accentEnd` | quoted colour                                     |
 | `success`, `warning`, `danger`, `info`                                                                                    | quoted colour (signals)                           |
 | `highlight`, `sticky`, `stickyText`                                                                                       | quoted colour (highlighter strokes, stickies)     |
+| `code`, `codeText`                                                                                                        | quoted colour (the panel and text of code notes)  |
 | `font`, `mono`                                                                                                            | quoted font stack; name a bundled family          |
 | `labelSize`, `descriptionSize`, `groupTitleSize`, `noteSize`, `tagSize`, `relationLabelSize`, `frameSize`                 | 6 to 48 (technical: 13, 11, 13, 11, 10.5, 11, 12) |
 | `labelWeight`                                                                                                             | 400, 500, 600 or 700                              |
@@ -91,6 +92,71 @@ is unchanged and the same file always renders the same bytes. `sketch` is a them
 `style a { sketch rough }` is `prop.unknown`. Name relations whose wobble must not move when
 statements are reordered (anonymous keys change with the order).
 
+## A theme from a brand
+
+When the person asks for a sheet "in our colours" or "like our website", write a theme block from
+the brand and use it in that sheet.
+
+1. Read the brand with your own tools: a website's pages (its CSS custom properties, the colours
+   of the page, its text, its cards, its buttons and links, and its font families), a tokens file
+   (design tokens JSON, CSS variables, a Tailwind configuration), or the colours the person gives.
+   Ask for nothing you can read; a page you cannot reach is a blocker to report.
+2. Map each value to a token:
+
+   | From the brand                     | Token                                   |
+   | ---------------------------------- | --------------------------------------- |
+   | page background                    | `background`                            |
+   | card or panel background           | `surface`, `band`                       |
+   | body text                          | `ink`                                   |
+   | secondary text, captions           | `muted`, `connector`                    |
+   | main brand colour (buttons, links) | `accent`, `tag`, `bandLine`             |
+   | text on the main brand colour      | `tagText`                               |
+   | body and heading font              | `font`, with the nearest bundled family |
+   | code font                          | `mono`, with the nearest bundled family |
+
+3. Extend `editorial.light` when the background is light and `editorial.dark` when it is dark;
+   extend `technical.*` instead when the person wants the Meltemi frame.
+4. Name a bundled family, never the brand's own when it is not bundled:
+
+   | The brand's font is like                      | Bundled family                  |
+   | --------------------------------------------- | ------------------------------- |
+   | Helvetica, Arial, SF Pro, a neutral grotesque | Inter, or Roboto                |
+   | Segoe, Frutiger, Source Sans, a humanist sans | Open Sans, or Lato              |
+   | Futura, Avenir, Circular, a geometric sans    | Montserrat, or Poppins          |
+   | a rounded sans                                | Nunito                          |
+   | IBM Plex                                      | IBM Plex Sans                   |
+   | Georgia, Times, a text serif                  | Merriweather, or Lora           |
+   | a display serif                               | Playfair Display                |
+   | a monospace                                   | Source Code Pro, or Roboto Mono |
+   | handwriting                                   | Caveat, or Patrick Hand         |
+
+5. Put the block where the project keeps its themes (an imported file such as
+   `themes/brand.meltemi`), or in the sheet's own file when it is the only sheet; write
+   `theme "brand"` in the sheet you were asked for. Change `project.json`'s `theme`, and so every
+   sheet, only when the person asks.
+6. Validate. For each `layout.low-contrast`, keep the brand's colour as the fill and change the
+   text: `tagText`, `ink` or the `color` the hint gives.
+7. Report each value with where it came from, and each one you approximated: "`accent` #6A4FD0
+   from the buttons of the home page; Graphik drawn with Inter".
+
+```text
+theme brand {
+  extends "editorial.light"
+  background "#FFFFFF"
+  surface "#F8F7F4"
+  band "#F8F7F4"
+  ink "#1A1A2E"
+  muted "#5C5F73"
+  connector "#5C5F73"
+  accent "#6A4FD0"
+  tag "#6A4FD0"
+  tagText "#FFFFFF"
+  bandLine "#6A4FD0"
+  font "Inter"
+  mono "Source Code Pro"
+}
+```
+
 ## Classes, rules and patterns
 
 ```text
@@ -113,6 +179,9 @@ diagram platform: flow {
   `corners rounded` rounds its bends. `opacity 0..1` fades free elements, groups, lines and pens.
 - The whiteboard tokens: `stroke highlight` colours a highlighter stroke, and stickies take
   `sticky` and `stickyText` (`#fff59d` and `#1f2328` on light themes); pens take `ink`.
+- The code tokens: notes with `textFormat code` take `code` for their panel and `codeText` for
+  their text (`#f3f5f8` and `#1f2328` on light themes, `#131c2b` and `#e6edf3` on dark ones),
+  outlined in `line`, in the `mono` font.
 - The theme's `radius` and `groupRadius` are only defaults: `style api { radius 0 }` squares one
   node, `rule group { radius 0 }` every group, and a class may carry `radius` too. Square corners
   everywhere: `theme square { extends "technical.light"; radius 0; groupRadius 0 }`.
@@ -125,11 +194,11 @@ diagram platform: flow {
 - `style api { icon "tabler:server" }` draws a Tabler icon; classes and rules carry icons too
   (`rule data { icon "tabler:database" }`). Provider sets are built in: `aws:lambda`,
   `azure:virtual-machine`, `gcp:cloud-run`, `kubernetes:pod`, `logos:postgresql`; find names with
-  `pnpm mdg assets icons <word>`.
-- Search names with `pnpm mdg assets icons <words>`. An unknown name is `asset.unknown-icon` in
+  `mdg assets icons <word>`.
+- Search names with `mdg assets icons <words>`. An unknown name is `asset.unknown-icon` in
   `validate`, with close names in the hint.
 - Project packs live in `assets/icons/` (Iconify JSON or a folder of SVG files) and need a licence
-  in `assets/licenses.json`. `pnpm mdg assets list` shows every pack and its licence.
+  in `assets/licenses.json`. `mdg assets list` shows every pack and its licence.
 - `iconSize` and `iconPosition` are theme tokens; the stage themes put icons above the label.
   `iconColor accent` colours monochrome icons; provider icons keep their colours.
 - Per element, `iconPosition left|right|top|bottom|center` places the icon (`center`: the picture

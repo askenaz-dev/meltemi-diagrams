@@ -84,6 +84,7 @@ import {
 } from "./canvas/protocol.js";
 import { DEFAULT_GRID, snapValue, writtenCenter } from "./canvas/snapping.js";
 import { copyFragment, pasteOperations } from "./clipboard.js";
+import { codeNoteText } from "./code-notes.js";
 import { iconGroups, takesIcon, writtenIcon } from "./icons.js";
 import { fieldOperations, inspect, namedRelation, themeSwatches } from "./inspector.js";
 import { freshModelRelationId, freshRelationId, nameable } from "./targets.js";
@@ -577,7 +578,9 @@ export class CanvasSession {
     const scenario = this.scenarioOf(view);
     const effects = view.diagram.animations.filter((a) => a.effect !== null).length;
     const playing = this.playing && effects > 0;
+    // The canvas makes every part of the drawing selectable: no image role over them.
     const rendered = renderDiagram(analysis, view.id, {
+      role: "none",
       ...(scenario ? { scenario } : {}),
       ...(playing ? { motion: "animated" as const } : {}),
     });
@@ -1051,6 +1054,16 @@ export class CanvasSession {
       case "focusText": {
         const reveal = this.rangeOf(message.id);
         return reveal ? { messages: [], reveal: { ...reveal, focus: true } } : NONE;
+      }
+      case "copyText": {
+        // A code note's text as written, never another element's: what the context menu offers.
+        const text = this.diagram ? codeNoteText(analysis, this.diagram, message.id) : undefined;
+        return text === undefined
+          ? NONE
+          : {
+              messages: [{ type: "status", message: wording().session.codeCopied }],
+              clipboard: text,
+            };
       }
       case "copy": {
         const text = this.diagram ? copyFragment(analysis, this.diagram, message.ids) : undefined;
@@ -1589,9 +1602,10 @@ export class CanvasSession {
               diagram: d,
               elementKind: "note",
               id,
-              label: "Note",
+              label: action.label ?? "Note",
               ...(placed ? { at } : {}),
               ...(action.attachedTo !== undefined ? { attachedTo: action.attachedTo } : {}),
+              ...(action.textFormat !== undefined ? { textFormat: action.textFormat } : {}),
             },
           ]);
         }
@@ -2496,6 +2510,7 @@ export class CanvasSession {
           ...(action.fill !== undefined ? { fill: action.fill } : {}),
           ...(action.layout !== undefined ? { layout: action.layout } : {}),
           ...(action.attachedTo !== undefined ? { attachedTo: action.attachedTo } : {}),
+          ...(action.textFormat !== undefined ? { textFormat: action.textFormat } : {}),
         });
         this.pendingSelection = [id];
         this.pendingEdit = id;
@@ -3572,7 +3587,10 @@ export class CanvasSession {
     const layout = layoutDiagram(compilation, copy, analysis.layoutOptions);
     // The stage's options: the effects run while it plays them.
     const playing = this.playing && copy.animations.some((a) => a.effect !== null);
-    const drawn = renderLayout(copy, layout, analysis.fonts, playing ? { motion: "animated" } : {});
+    const drawn = renderLayout(copy, layout, analysis.fonts, {
+      role: "none",
+      ...(playing ? { motion: "animated" as const } : {}),
+    });
     if (!drawn) return none;
     const { width, height, offset } = drawn.geometry;
     // The turned element's box in the drawing, which the canvas turns it and its outline about.

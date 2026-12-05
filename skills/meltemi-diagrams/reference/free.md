@@ -13,7 +13,7 @@ grows with its content and never reports `layout.too-large`.
 | `box <id> "Label"`, `id["L"]`     | a shape with a label and an optional `description`                                                           | its shape's size, widened to its text |
 | `id[("Label")]`                   | a box with the `cylinder` shape                                                                              | 160 × 64                              |
 | `text <id> "Text\nmore"`          | measured text without a frame                                                                                | its extent                            |
-| `icon <id> "tabler:server"`       | an icon of the packs; find names with `pnpm mdg assets icons <w>`                                            | 48 × 48                               |
+| `icon <id> "tabler:server"`       | an icon of the packs; find names with `mdg assets icons <w>`                                                 | 48 × 48                               |
 | `image <id> "img/logo.png"`       | a PNG, JPEG, GIF, WebP or SVG file of the project, relative to the file                                      | its pixel size, at most 640 wide      |
 | `note <id> "Text" [on <element>]` | an annotation: text with no frame until styled, and a dotted leader to the element it is attached to (below) | its text's extent                     |
 | `sticky <id> "Text"`              | a sticky note: a square card whose text wraps and shrinks to fit (below)                                     | 160 × 160, never grown                |
@@ -35,6 +35,27 @@ any other element of the diagram: a dotted leader joins them, `layout auto` keep
 other, renaming the element rewrites the clause, and deleting the element leaves the note. An
 unknown target is `ref.unknown-element`; a note on itself, `prop.invalid-value`. A note with an
 outline can take `animate remark { effect dash }`; without one, only a pulse.
+
+### Code notes
+
+To show a fragment of code (a handler, a query, a config) beside what it explains, write it as a
+note and give the note `textFormat code`: it is drawn as a code block, in the theme's `mono` font
+on a panel (the `code` and `codeText` tokens), every space, tab and line break kept.
+
+```text
+note action "exports.onExecutePostLogin = async (event, api) => {\n  if (event.client.client_id !== \"CLIENT_ID_WEB\") {\n    return;\n  }\n};" on tenant
+style action { textFormat code }
+```
+
+- The label is the code on one line of source: `\n` for each line break, `\t` for a tab, `\"` for a
+  quote and `\\` for a backslash; keep the indentation's spaces as they are.
+- Never write Markdown fences (they are drawn as text), no-break spaces or a hand-set monospace
+  `font` to fake a code block: `textFormat code` is the whole of it.
+- Lines never wrap: the block is as wide as its longest line. Shorten long lines in the source
+  material, or give the note a smaller `fontSize`; a `size` too small is `layout.text-overflow`.
+- Check the block in the export, or through the MCP in the `preview` image, as for any note.
+- `rule note { textFormat code }` makes every note code; `textFormat plain` overrides it. Flow
+  notes, C4 view notes and sequence notes take it too; anything else refuses it.
 
 ## Stickies
 
@@ -161,7 +182,7 @@ style arrow { width 4; arrowhead triangle }
 - Pens take no part in `layout.overlap` or the label checks, are never moved by the engine or a
   list, are not jittered by sketch themes, and run `flow`, `dash`, `pulse` and `trace` like a line.
   A story's `draw a, b over 2s` replays them ([stories.md](stories.md)).
-- `pnpm mdg format` prints a long point list filled to 100 columns, not one point per line.
+- `mdg format` prints a long point list filled to 100 columns, not one point per line.
 
 ## Icons in boxes and as shapes
 
@@ -280,7 +301,7 @@ diagram board: free {
 - A `place` on a child of a list is `layout.place-ignored` (warning): remove it. Lines and pens in a
   list keep their written points. A group that is not a list, inside a list, still places its own
   children with `place`.
-- The engine treats a list as one box in every mode; `pnpm mdg layout` writes a `place` for it and
+- The engine treats a list as one box in every mode; `mdg layout` writes a `place` for it and
   nothing for its children.
 - `spacing` or `align` without `layout` is `prop.invalid-value` (add `layout column`); `layout grid`
   lists `column, row`; `layout auto` belongs to the diagram, not to a group. Flow diagrams refuse
@@ -298,7 +319,7 @@ views.checkout.api` through `import "..." as views`. Identity only; nothing is k
 
 ## From a flow diagram
 
-`pnpm mdg convert sheet.meltemi --to free [--diagram <id>] [--id <new>]` adds a free copy of the
+`mdg convert sheet.meltemi --to free [--diagram <id>] [--id <new>]` adds a free copy of the
 flow diagram as drawn: every box with `place` and `size`, children inside their copied groups,
 layers, routes, labels, styles and animations, a `link` from each object to its source, and
 classes `from_decision`, `from_data`, `from_tag` for the drawing of the flow kinds; notes stay notes,
