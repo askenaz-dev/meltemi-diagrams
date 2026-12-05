@@ -23,6 +23,7 @@ activate api                           // bar from the message before; deactivat
 create order                           // the head appears at this row
 destroy order                          // the lifeline ends with a cross
 note over api, bank "Timeout 3 s"      // also: note left of api "…", note right of api "…"
+note retry over api "retries: 3\n  backoff: 2s"   // with `style retry { textFormat code }`: a code block
 divider "Fulfilment"
 delay "Two days later"
 autonumber                             // numbers every message from 1 (autonumber 10: from 10)
@@ -99,7 +100,7 @@ scenario approved "Payment approved" {
 }
 ```
 
-`pnpm mdg export sheet.meltemi --scenario approved` writes `sheet.approved.svg` with only that
+`mdg export sheet.meltemi --scenario approved` writes `sheet.approved.svg` with only that
 path; without `--scenario` every branch is drawn.
 
 ## Spacing and styles
@@ -137,7 +138,7 @@ fragment; the first branch's state continues after it. Activations open at the e
 
 ## Converting
 
-Import Mermaid and PlantUML sequences with `pnpm mdg import`, which maps them one to one: `participant`/`actor` (and the
+Import Mermaid and PlantUML sequences with `mdg import`, which maps them one to one: `participant`/`actor` (and the
 PlantUML kinds), `->>` and `->` to `->`, `-->>` and `-->` to `-->`, `-)` to `-> … { kind async }`,
 `+`/`-` suffixes to `activate`/`deactivate`, `Note over A,B: text` to `note over a, b "text"`,
 `rect`/`group` to `region`, `box` to `group`, `== x ==` to `divider "x"`, `...` to `delay`.
