@@ -408,7 +408,7 @@ export const collaborationScenarios: Scenario[] = [
     allowedErrors: [THUMBNAIL_RATE_LOGGED],
     async run(t) {
       const { ana, bens, project } = await pairIn(t, "free", "u-ben-drag");
-      const PLACE = /place browser at \((\d+), (\d+)\)/;
+      const PLACE = /place browser at \((-?\d+(?:\.\d+)?), (-?\d+(?:\.\d+)?)\)/;
       const placeOf = async (page: Page): Promise<[number, number]> => {
         const found = PLACE.exec(await code(page));
         assert.ok(found, "the browser box is placed by hand");
