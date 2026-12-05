@@ -41,7 +41,7 @@ import { BROKEN_STORY, FLOWS_SOURCE, PURCHASE_SOURCE } from "../../../../test-su
 import { contextActionTests } from "./context-actions.js";
 import { diagramStarterTests } from "./diagram-starters.js";
 import { storyLifecycleTests } from "./story-lifecycle.js";
-import { connectorSelectionTests } from "./connector-selection.js";
+import { connectorSelectionTests, importedConnectorEditingTest } from "./connector-selection.js";
 import { storyReorderTests } from "./story-reorder.js";
 import { storyPlayerExportTests } from "./story-player-export.js";
 import { storyWorkspaceTests } from "./story-workspace.js";
@@ -1825,7 +1825,9 @@ const tests: Test[] = [
         .first();
       const box = (await element.boundingBox())!;
       const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      const before = /place browser at \((\d+), (\d+)\)/.exec(await code(page))!;
+      const placement = /place browser at \((-?\d+(?:\.\d+)?), (-?\d+(?:\.\d+)?)\)/;
+      const before = placement.exec(await code(page));
+      assert.ok(before);
       await page.mouse.move(start.x, start.y);
       await page.mouse.down();
       await page.mouse.move(start.x + 30, start.y + 10, { steps: 4 });
@@ -1838,7 +1840,8 @@ const tests: Test[] = [
           !(document.querySelector(".code-input") as HTMLTextAreaElement).value.includes(old),
         before[0],
       );
-      const after = /place browser at \((\d+), (\d+)\)/.exec(await code(page))!;
+      const after = placement.exec(await code(page));
+      assert.ok(after);
       assert.ok(Number(after[1]) > Number(before[1]), "moved right in the code");
 
       await caretAfter(page, "box db", false);
@@ -7334,6 +7337,7 @@ const tests: Test[] = [
   ...diagramStarterTests({ output, templates, analysed, openTemplate, expectOpen }),
   ...storyLifecycleTests({ output, until }),
   ...connectorSelectionTests({ output, analysed }),
+  importedConnectorEditingTest({ output, analysed }),
   ...storyReorderTests({ output }),
   ...storyPlayerExportTests({ download }),
   ...storyWorkspaceTests({ output }),

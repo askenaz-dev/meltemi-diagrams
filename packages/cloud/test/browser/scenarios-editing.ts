@@ -27,7 +27,7 @@ import { expectOpen, openFile, renameFile, showAllFiles, until } from "./support
 
 const OVERVIEW = "diagrams/overview.meltemi";
 const SLIDE = "diagrams/slide.meltemi";
-const PLACE_BROWSER = /place browser at \(\d+, \d+\)/;
+const PLACE_BROWSER = /place browser at \(-?\d+(?:\.\d+)?, -?\d+(?:\.\d+)?\)/;
 
 export const editingScenarios: Scenario[] = [
   {
