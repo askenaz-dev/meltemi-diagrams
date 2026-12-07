@@ -67,17 +67,55 @@ describe("delivery workflows", () => {
 
   it("publishes four independent channels from the same checked artifact and fails the summary on any incomplete channel", () => {
     const text = read("release.yml");
-    for (const name of ["npm", "marketplace", "openvsx", "github"]) {
-      expect(text).toContain(`  ${name}:\n    needs: check`);
+    for (const name of ["npm", "marketplace", "openvsx", "windows-runtime"]) {
+      expect(jobOf(text, name)).toMatch(/^ {4}needs: check\n/m);
     }
-    expect(text.match(/name: \$\{\{ needs.check.outputs.artifact \}\}/g)).toHaveLength(4);
+    expect(jobOf(text, "github")).toMatch(/^ {4}needs: \[check, windows-runtime\]\n/m);
+    expect(text.match(/name: \$\{\{ needs.check.outputs.artifact \}\}/g)).toHaveLength(5);
     expect(text).toContain("ref: ${{ steps.ci.outputs.sha }}");
     expect(text).toContain("run: pnpm release:check");
     expect(text).toContain("SOURCE_DATE_EPOCH: ${{ steps.plan.outputs.source_date_epoch }}");
-    expect(text).toContain("needs: [check, npm, marketplace, openvsx, github]");
+    expect(text).toContain("needs: [check, npm, marketplace, openvsx, github, windows-runtime]");
     expect(text).toContain("always() && needs.check.result != 'skipped'");
     expect(text).toContain("value.result !== 'success'");
     expect(text).not.toContain("git push origin main");
+  });
+
+  it("runs the Windows runtime of the checked artifact on Windows before GitHub publishes it", () => {
+    const text = read("release.yml");
+    const job = jobOf(text, "windows-runtime");
+    expect(job).toContain("runs-on: windows-latest");
+    expect(job).toContain("if: ${{ needs.check.outputs.windows_runtime == 'true' }}");
+    expect(job).toMatch(/permissions:\n {6}contents: read\n {4}steps:/);
+    expect(job).toContain("ref: ${{ github.workflow_sha }}");
+    expect(job).toContain("name: ${{ needs.check.outputs.artifact }}");
+    expect(job).toContain("run: node delivery/scripts/windows-runtime.mjs check release");
+    expect(secretsOf(job)).toEqual([]);
+    expect(jobOf(text, "check")).toContain(
+      "windows_runtime: ${{ steps.plan.outputs.windows_runtime }}",
+    );
+    // GitHub waits for the runtime, but still publishes a source that predates it.
+    const github = jobOf(text, "github");
+    expect(github).toContain("!cancelled() && needs.check.result == 'success'");
+    expect(github).toContain(
+      "(needs.windows-runtime.result == 'success' || needs.windows-runtime.result == 'skipped')",
+    );
+    for (const name of ["npm", "marketplace", "openvsx"]) {
+      expect(jobOf(text, name)).not.toContain("windows-runtime");
+    }
+    // The summary forgives only a runtime job that the source has no runtime for.
+    const summary = jobOf(text, "summary");
+    expect(summary).toContain("WINDOWS_RUNTIME: ${{ needs.check.outputs.windows_runtime }}");
+    expect(summary).toContain("process.env.WINDOWS_RUNTIME !== 'true'");
+  });
+
+  it("assembles and runs the Windows runtime in CI on Windows with Node 24 after the build", () => {
+    const text = read("ci.yml");
+    const step = stepNamed(jobOf(text, "check"), "pnpm runtime:windows");
+    expect(step).toContain("if: matrix.os == 'windows-latest' && matrix.node == 24");
+    expect(text.indexOf("run: pnpm runtime:windows")).toBeGreaterThan(
+      text.indexOf("run: pnpm build"),
+    );
   });
 
   it("bounds FFmpeg setup and avoids the degraded runner mirror in both build workflows", () => {
@@ -145,7 +183,10 @@ describe("delivery workflows", () => {
     expect(job).toContain("gh workflow run deploy.yml --repo askenaz-dev/meltemi-web --ref main");
     expect(job).not.toContain("permissions:\n      contents: write");
     // The channels' summary is about publishing; the web's notice is not one of them.
-    expect(text).toContain("needs: [check, npm, marketplace, openvsx, github]");
+    expect(jobOf(text, "summary")).toContain(
+      "needs: [check, npm, marketplace, openvsx, github, windows-runtime]",
+    );
+    expect(jobOf(text, "summary")).not.toContain("tell-the-web");
   });
 
   it("uses Open VSX OIDC in its dedicated environment and the namespace token only for an extension's first version", () => {

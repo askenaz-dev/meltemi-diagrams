@@ -29,7 +29,7 @@ trailers.
 - [x] 3.2 `windowsRuntime` in the plan for a source with `scripts/windows-runtime.mjs`; the preflight's
   twenty-two files and the fourth GitHub asset; twenty-one and three without it. Tests in
   `automatic-release`, `publication` and `recovery`.
-- [ ] 3.3 `release.yml`: the `windows-runtime` job between `check` and `github`, in the summary;
+- [x] 3.3 `release.yml`: the `windows-runtime` job between `check` and `github`, in the summary;
   `ci.yml`: `pnpm runtime:windows` on the Node 24 Windows leg. Guards in `workflows.test.ts`.
 
 ## 4. The skill
