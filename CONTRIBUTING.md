@@ -40,7 +40,8 @@ The repository is [askenaz-dev/meltemi-diagrams](https://github.com/askenaz-dev/
 
 - `check`, on Node 22 and 24, on Linux and Windows: install with the lockfile, `pnpm typecheck`,
   `pnpm lint`, `pnpm licenses:inventory --check`, `pnpm test`, `pnpm build`, the corpus's
-  validations and an export;
+  validations and an export; on Windows with Node 24 also `pnpm runtime:windows`, which assembles
+  the portable Windows runtime from packed tarballs and runs it;
 - `browser`, on Linux with Chrome and FFmpeg: `pnpm playground:test-browser`,
   `pnpm player:test-browser`, `pnpm catalog:test-browser` and `pnpm vscode:test-webview`;
 - `cloud`, on Linux: `pnpm cloud:test-browser`, the Worker under `wrangler dev`.

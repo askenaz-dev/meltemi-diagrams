@@ -41,6 +41,9 @@ published; installed skills that update when unchanged and stay when changed.
 
 ## Decisions
 
+The choices below are recorded as
+[decision 0081](../../../docs/decisions/0081-portable-runtime-and-marked-skills.md).
+
 ### 1. The runtime is assembled from the checked tarballs, by the release check
 
 The release check gains a step after packing: install `@meltemi/diagrams-cli` from the tarballs

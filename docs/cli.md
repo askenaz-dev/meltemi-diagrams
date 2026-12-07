@@ -29,6 +29,7 @@ absolute paths unless asked.
 | `publish [folder]`          | Publishes the catalog as a web page of the cloud service                                                    |
 | `projects`                  | Lists your cloud projects                                                                                   |
 | `skill install [folder]`    | Gives a project's coding agents the skill that draws Meltemi diagrams ([agents](agents.md))                 |
+| `skill update [folder]`     | Updates the copies of the skill nobody changed ([agents](agents.md))                                        |
 | `skill prompt`              | Prints the prompt a coding agent follows to install the skill and prove it ([agents](agents.md))            |
 | `mcp`                       | Serves the MCP tools on this machine for a coding agent ([the local MCP server](#the-local-mcp-server-mcp)) |
 
@@ -238,6 +239,19 @@ or empty name is a usage error listing them. `--user` installs into your own fol
 skill's own folder; without it the command refuses with exit code 2 and writes nothing). The
 command writes skill folders only, never an instruction file of the project, and the skill names
 this command line as it is installed (`mdg validate`, `mdg preview`); the files are copied unchanged.
+Each copy also holds `.meltemi-skill.json`, its mark: the version that wrote it and a fingerprint of
+its files.
+
+`skill update [folder]` looks in the same folders, with the same `--agent` and `--user`, and
+replaces each copy whose files still match its mark and that is older than this command line. A
+copy that was changed since it was installed is named and left (`skill install --force` replaces
+it), and so is a copy newer than the command line; a copy without a mark that equals this version's
+skill gets its mark. `--check` writes nothing and says what it would do, and `--json` prints one
+object for programs: `version`, `applied` and `copies`, each with `path`, `folder`, `state`
+(`current`, `outdated`, `changed`, `newer` or `unmarked`), `installed` and `action` (`none`,
+`update`, `mark` or `leave`). A replacement is written beside the copy and swapped in, so a copy
+that cannot be written stays as it was. The exit code is 0 when it ran, whatever it left, 1 when a
+copy could not be written, and 2 for a usage error, `--force` included.
 
 `skill prompt` prints the agent setup prompt, the text a coding agent reads and follows to install
 the skill and prove it draws, which `https://diagrams.meltemi.dev/agent-setup/prompt.md` serves

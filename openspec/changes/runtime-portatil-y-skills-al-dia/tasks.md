@@ -44,12 +44,13 @@ trailers.
 
 ## 5. Documentation
 
-- [ ] 5.1 `docs/cli.md`, `docs/agents.md` and their Spanish versions; `RELEASING.md` (the asset,
-  the Windows job, moving the Node pin); `CONTRIBUTING.md` (CI); `CHANGELOG.md`; decision 0081.
+- [x] 5.1 `docs/cli.md`, `docs/agents.md` and their Spanish versions; `RELEASING.md` (the asset,
+  the Windows job, moving the Node pin); `CONTRIBUTING.md` (CI); `getting-started.md` and its
+  Spanish version (the runtime); `CHANGELOG.md`; decision 0081.
 
 ## 6. Verification
 
-- [ ] 6.1 `pnpm typecheck`, `pnpm lint`, `pnpm licenses:inventory --check`, `pnpm test`.
+- [x] 6.1 `pnpm typecheck`, `pnpm lint`, `pnpm licenses:inventory --check`, `pnpm test`.
 - [ ] 6.2 `pnpm release:check` on this Windows machine: every step, the runtime run included.
 - [ ] 6.3 The pull request, with every CI check green.
 

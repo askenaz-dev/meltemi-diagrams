@@ -160,6 +160,39 @@ de instalarla da los mismos archivos. A mano: copia
 de la que tu agente lee las skills, o haz que las instrucciones del agente (un `AGENTS.md`, por
 ejemplo) remitan a su `SKILL.md`.
 
+## Mantener la skill al día
+
+`skill install` deja una marca en cada copia que escribe, `.meltemi-skill.json`:
+
+```json
+{
+  "skill": "meltemi-diagrams",
+  "version": "1.11.52",
+  "fingerprint": "sha256:…"
+}
+```
+
+Después de actualizar la línea de comandos, en la carpeta del proyecto:
+
+```bash
+mdg skill update
+```
+
+Reemplaza cada copia cuyos archivos siguen coincidiendo con su marca y que es anterior a la línea
+de comandos, e imprime `Se actualizó <copia> de <versión anterior> a <versión nueva>`. Una copia
+que cambiaste se nombra y se deja como está; `skill install --force` la reemplaza cuando prefieres
+la versión nueva. También se deja una copia posterior a la línea de comandos, y una copia de antes
+de las marcas recibe la suya cuando es la skill de esta misma línea de comandos, y se deja si no.
+`--check` dice qué haría sin escribir, y `--json` da el mismo informe a un programa: el IDE de
+Meltemi lo usa para ofrecer la actualización en un proyecto y la ejecuta cuando aceptas. Las copias
+de los marketplaces de plugins o del comando `skills` se actualizan a través de ellos.
+
+La huella es `sha256:` y el SHA-256 de una línea por cada archivo de la copia salvo la marca:
+`<SHA-256 del archivo>`, dos espacios y su ruta relativa a la copia (con `/`), cada línea terminada
+en un salto de línea, ordenadas por ruta. Los finales de línea CRLF de un archivo cuentan como LF,
+así que un checkout de Git que los convierte no hace que una copia parezca cambiada; un archivo
+añadido a la copia sí.
+
 ## Lo que el agente demuestra
 
 Siguiendo el prompt, el agente elige un flujo real de tu proyecto (un inicio de sesión, un pago,

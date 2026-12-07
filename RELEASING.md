@@ -23,8 +23,9 @@ Delivery reserves an immutable `v<version>` tag at the CI SHA, then stamps manif
 only in the disposable checkout. It never writes commits to main or moves an existing tag. A
 collision or inconsistent version history fails before publication.
 
-`pnpm release:check` builds, packs, installs tarballs into an empty directory, tests the CLI and
-packages the VSIX. One checked artifact feeds all four channels. Its name includes source SHA,
+`pnpm release:check` builds, packs, installs tarballs into an empty directory, tests the CLI,
+assembles the portable Windows runtime and packages the VSIX. One checked artifact feeds all four
+channels. Its name includes source SHA,
 version, workflow run and attempt. Notes identify the source, CI and commit range. VSIX packaging
 sets `SOURCE_DATE_EPOCH` to the source commit's timestamp so checkout mtimes do not change its bytes.
 
@@ -124,6 +125,32 @@ identified by their existing provenance file. Recovery checks for `scripts/packa
 in the product source SHA, not the delivery checkout: rebuilding an older source adds neither
 package metadata nor a new release-manifest field. Packaging can still change dependency key order;
 only reuse of the original artifact preserves its checked bytes. Provenance stays enabled.
+
+## The portable Windows runtime
+
+`meltemi-diagrams-runtime-Windows.zip` is the command line for a Windows machine without Node, which
+Meltemi Forge ships ([decision 0081](docs/decisions/0081-portable-runtime-and-marked-skills.md)).
+The release check assembles it from the same tarballs npm receives: the command line installed with
+pnpm's hoisted linker for `win32`/`x64`, without install scripts; Node's `node.exe` and licence from
+the archive whose version and SHA-256 `NODE` in `scripts/windows-runtime.mjs` pins; and a
+`runtime.json` with the paths a launcher reads, the source, the digests of `node.exe`, the command
+line and its guide, and every package with its licence. A native addon or a package for another
+system fails the step. Entries are sorted and stamped with `SOURCE_DATE_EPOCH`. The manifest lists
+the ZIP.
+
+The `windows-runtime` job downloads the checked artifact on `windows-latest` and runs
+`node scripts/windows-runtime.mjs check release`: the ZIP against the manifest and its own
+`runtime.json`, then its `node.exe` through `--version`, the purchase project, SVG and PNG exports,
+`skill install`, `skill update --check` and an MCP `initialize`. The GitHub job publishes the ZIP as
+a fourth asset only after that job passes; npm and the galleries do not wait for it. A source
+without `scripts/windows-runtime.mjs` (the plan's `windowsRuntime`) keeps twenty-one checked files
+and three assets, so recovering an earlier artifact is unchanged. `pnpm runtime:windows` builds and
+runs the runtime locally, and CI runs it on Windows with Node 24.
+
+To move the Node pin, stay on the major CI runs: take `SHASUMS256.txt.asc` from
+`https://nodejs.org/dist/v<version>/`, verify it with the key of a releaser listed in Node's README
+(`gpg --verify`, keys from [nodejs/release-keys](https://github.com/nodejs/release-keys)), and copy
+the version, archive name and digest of `node-v<version>-win-x64.zip` into `NODE`.
 
 ## Recovery
 

@@ -154,6 +154,38 @@ it gives the same files. By hand: copy `skills/meltemi-diagrams/`
 from the package (`node_modules/@meltemi/diagrams-cli/skills/`) to the folder your agent reads
 skills from, or point the agent's instructions (an `AGENTS.md`, for instance) at its `SKILL.md`.
 
+## Keeping the skill up to date
+
+`skill install` leaves a mark in each copy it writes, `.meltemi-skill.json`:
+
+```json
+{
+  "skill": "meltemi-diagrams",
+  "version": "1.11.52",
+  "fingerprint": "sha256:…"
+}
+```
+
+After you update the command line, in the project's folder:
+
+```bash
+mdg skill update
+```
+
+It replaces each copy whose files still match its mark and that is older than the command line,
+and prints `Updated <copy> from <old version> to <new version>`. A copy you changed is named and
+left as it is; `skill install --force` replaces it when you want the new version instead. A copy
+newer than the command line is left too, and a copy from before marks existed gets its mark when
+it is this command line's own skill, and is left otherwise. `--check` says what it would do without
+writing, and `--json` gives the same report to a program: the Meltemi IDE uses it to offer the
+update for a project and runs it when you accept. Copies from the plugin marketplaces or the
+`skills` command update through them.
+
+The fingerprint is `sha256:` and the SHA-256 of one line per file of the copy other than the mark,
+`<SHA-256 of the file>`, two spaces and its path relative to the copy (with `/`), each line ending in
+a line feed, sorted by path. A file's CRLF line ends count as LF, so a Git checkout that converts
+them does not make a copy look changed; a file added to the copy does.
+
 ## What the agent proves
 
 Following the prompt, the agent picks one real flow of your project (a sign-in, a checkout, a
