@@ -1,9 +1,16 @@
-import type { EditPlan } from "@meltemi/diagrams-edit";
+import {
+  DIAGRAM_STARTERS,
+  isDiagramStarter,
+  type DiagramStarterId,
+  type EditPlan,
+} from "@meltemi/diagrams-edit";
 import {
   CanvasSession,
   ProjectSessions,
+  isCanvasMessage,
   moveFileEdits,
   stepsRejected,
+  type CanvasAction,
   type DocumentAnalysis,
   type HostMessage,
   type SessionResult,
@@ -16,6 +23,7 @@ import {
   type TextEdit,
 } from "@meltemi/diagrams-language";
 import { MANIFEST_NAME, type Workspace } from "@meltemi/diagrams-project";
+import { newDiagramText } from "./explorer/tree-model.js";
 import { History, type Selection } from "./history.js";
 import { MemoryHost, ROOT, isTextContent } from "./files.js";
 import { settle, type LazyFiles } from "./lazy.js";
@@ -817,7 +825,14 @@ export class Studio {
     if (path === "") {
       this.current = undefined;
       this.drawing(path);
-      this.emit("canvas", [{ type: "empty", revision: 0, message: messages().studio.noFiles }]);
+      this.emit("canvas", [
+        {
+          type: "empty",
+          revision: 0,
+          message: messages().studio.noFiles,
+          creatable: this.creatable(),
+        },
+      ]);
       return undefined;
     }
     const revision = this.revision(path);
@@ -849,6 +864,7 @@ export class Studio {
           revision,
           document: path,
           message: path === MANIFEST_NAME ? m.manifest : m.openSource,
+          creatable: this.creatable(),
         },
         { type: "story", revision, document: path, stories: [], playback: null },
       ]);
@@ -936,7 +952,52 @@ export class Studio {
 
   /** Handles a message of the canvas, as the extension handles its webview's. */
   receive(message: unknown): void {
+    // With no `.meltemi` source open, the canvas has no session that could edit anything.
+    if (nothingToDraw(this.openPath) && isCanvasMessage(message) && message.type === "action") {
+      this.actWithoutSource(message.action);
+      return;
+    }
     this.handle(this.session.receive(message));
+  }
+
+  /**
+   * What the canvas asks while no `.meltemi` source is open (no file, `project.json`, an image):
+   * New diagram writes a new source holding a diagram of its kind and opens it; anything else is
+   * refused with its reason, so that the canvas never waits for a drawing that will not come.
+   */
+  private actWithoutSource(action: CanvasAction): void {
+    if (this.viewOnly) return;
+    if (action.kind === "createDiagram" && isDiagramStarter(action.type)) {
+      this.createSource(action.type);
+      return;
+    }
+    this.emit("canvas", [
+      { type: "rejected", code: "edit.unsafe-target", reason: messages().studio.needsSource },
+    ]);
+  }
+
+  /** What the canvas offers to create while it has nothing to draw: nothing in view mode. */
+  private creatable(): DiagramStarterId[] {
+    return this.viewOnly ? [] : [...DIAGRAM_STARTERS];
+  }
+
+  /**
+   * Writes a new `.meltemi` file at the project's root holding an empty diagram of `kind`, titled
+   * with the kind's name, opens it and says so: `flow.meltemi`, else `flow-2.meltemi`, and so on.
+   */
+  private createSource(kind: DiagramStarterId): void {
+    if (this.viewOnly) return;
+    const paths = this.host.paths();
+    const taken = (path: string) =>
+      paths.includes(path) || paths.some((p) => p.startsWith(`${path}/`));
+    let name: string = kind;
+    for (let n = 2; taken(`${name}.meltemi`); n++) name = `${kind}-${n}`;
+    const path = `${name}.meltemi`;
+    const words = messages().explorer.actions;
+    this.addFiles([[path, newDiagramText(kind, name, words.kinds[kind])]], path);
+    // The person's edit, kept as their typing is (adding a file says nothing of itself).
+    this.emit("changed", path);
+    this.status(words.created(path));
   }
 
   /** Acts on what the session returned for a message, a paste or a new object. */

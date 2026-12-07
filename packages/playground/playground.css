@@ -683,6 +683,10 @@ html.resizing .panes {
   z-index: 40;
   min-width: 260px;
   max-width: min(420px, calc(100vw - 24px));
+  /* A long menu (More on a phone) scrolls inside the screen instead of running off it. */
+  max-height: calc(100dvh - 56px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px;
   border: 1px solid var(--pg-border);
   border-radius: 8px;

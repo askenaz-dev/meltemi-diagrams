@@ -359,6 +359,30 @@ export const en = {
     unopenable: (path: string) => `The link holds a file that cannot be opened: ${path}`,
   },
 
+  /** The header's Docs menu: guides of docs.meltemi.dev in the interface's language (`docs.ts`). */
+  docs: {
+    button: "Docs",
+    name: "Documentation and guides",
+    menu: "Documentation",
+    guides: {
+      overview: { label: "Documentation", detail: "Every guide, the language and the tools" },
+      gettingStarted: {
+        label: "Getting started",
+        detail: "Install, a first project, the canvas and the exports",
+      },
+      editor: {
+        label: "Install in VS Code",
+        detail: "The extension edits the same files with this canvas",
+      },
+      agents: {
+        label: "Draw with coding agents",
+        detail: "The skill and MCP for Claude Code, Codex and others",
+      },
+      cli: { label: "The command line", detail: "Validate and export in a terminal or in CI" },
+    },
+    setup: { label: "Set up your coding agent", detail: "One prompt to paste into your agent" },
+  },
+
   /** The About dialog. */
   about: {
     title: "About Meltemi Diagrams",
@@ -367,6 +391,7 @@ export const en = {
     text: (version: string) =>
       `**Meltemi Diagrams ${version}**: diagrams as code, a canvas to compose them and exports for documents, slides and video.\n\nMeltemi Diagrams runs in your browser. Without an account, nothing you write is sent anywhere and your work stays in this browser until you download it. With an account, your projects can be kept in the cloud and shared.\n\nMeltemi Diagrams is MIT. The app bundles the components below under their own licences: the fonts under the SIL Open Font License 1.1, elkjs under the Eclipse Public License 2.0 (source at github.com/kieler/elkjs), and the others as listed.`,
     notices: "Read every licence (NOTICES.md)",
+    docs: "Read the documentation",
     agents: "Drawing with coding agents",
     /** The agent setup page, relative to the playground. */
     agentsPage: "agent-setup/",
@@ -549,9 +574,12 @@ export const en = {
 
   /** What the studio tells the canvas and the status line. */
   studio: {
-    noFiles: "The project has no files; add one or open a template.",
-    manifest: "project.json describes the project; open a .meltemi file to see its diagrams.",
-    openSource: "Open a .meltemi file to see its diagrams.",
+    noFiles: "The project has no diagrams yet. Create one to start:",
+    manifest:
+      "project.json describes the project; open a .meltemi file to see its diagrams, or create one:",
+    openSource: "Open a .meltemi file to see its diagrams, or create one:",
+    /** An edit of the canvas while no `.meltemi` file is open. */
+    needsSource: "Open a .meltemi file to edit its diagrams, or create one with New diagram.",
     stale: "The text changed; the canvas shows it again.",
     themeCreated: (theme: string) =>
       `Created the project's theme \`${theme}\` in themes/${theme}.meltemi.`,

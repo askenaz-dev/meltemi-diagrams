@@ -332,6 +332,38 @@ export const es: typeof en = {
     unopenable: (path) => `El enlace contiene un archivo que no se puede abrir: ${path}`,
   },
 
+  docs: {
+    button: "Docs",
+    name: "Documentación y guías",
+    menu: "Documentación",
+    guides: {
+      overview: {
+        label: "Documentación",
+        detail: "Todas las guías, el lenguaje y las herramientas",
+      },
+      gettingStarted: {
+        label: "Primeros pasos",
+        detail: "Instalación, un primer proyecto, el lienzo y las exportaciones",
+      },
+      editor: {
+        label: "Instalar en VS Code",
+        detail: "La extensión edita los mismos archivos con este lienzo",
+      },
+      agents: {
+        label: "Dibujar con agentes de programación",
+        detail: "El skill y el MCP para Claude Code, Codex y otros",
+      },
+      cli: {
+        label: "La línea de comandos",
+        detail: "Valida y exporta en una terminal o en la CI",
+      },
+    },
+    setup: {
+      label: "Configura tu agente de programación",
+      detail: "Un solo prompt para pegar en tu agente",
+    },
+  },
+
   about: {
     title: "Acerca de Meltemi Diagrams",
     loading: "Cargando la lista de componentes…",
@@ -339,6 +371,7 @@ export const es: typeof en = {
     text: (version) =>
       `**Meltemi Diagrams ${version}**: diagramas como código, un lienzo para componerlos y exportaciones para documentos, diapositivas y video.\n\nMeltemi Diagrams funciona en tu navegador. Sin una cuenta, nada de lo que escribes se envía a ningún sitio y tu trabajo se queda en este navegador hasta que lo descargas. Con una cuenta, tus proyectos pueden guardarse en la nube y compartirse.\n\nMeltemi Diagrams tiene licencia MIT. La app incluye los componentes siguientes con sus propias licencias: las fuentes con la SIL Open Font License 1.1, elkjs con la Eclipse Public License 2.0 (código fuente en github.com/kieler/elkjs) y los demás según se indica.`,
     notices: "Leer todas las licencias (NOTICES.md)",
+    docs: "Leer la documentación",
     agents: "Dibujar con agentes de programación",
     agentsPage: "es/agent-setup/",
   },
@@ -506,9 +539,12 @@ export const es: typeof en = {
   },
 
   studio: {
-    noFiles: "El proyecto no tiene archivos; agrega uno o abre una plantilla.",
-    manifest: "project.json describe el proyecto; abre un archivo .meltemi para ver sus diagramas.",
-    openSource: "Abre un archivo .meltemi para ver sus diagramas.",
+    noFiles: "El proyecto todavía no tiene diagramas. Crea uno para empezar:",
+    manifest:
+      "project.json describe el proyecto; abre un archivo .meltemi para ver sus diagramas, o crea uno:",
+    openSource: "Abre un archivo .meltemi para ver sus diagramas, o crea uno:",
+    needsSource:
+      "Abre un archivo .meltemi para editar sus diagramas, o crea uno con Nuevo diagrama.",
     stale: "El texto cambió; el lienzo lo vuelve a mostrar.",
     themeCreated: (theme) =>
       `Se creó el tema \`${theme}\` del proyecto en themes/${theme}.meltemi.`,

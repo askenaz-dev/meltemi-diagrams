@@ -275,15 +275,16 @@ export function diagramPath(folder: string, name: string): string {
 
 /**
  * The text of a new diagram's file: the `language` header and an empty diagram of a kind, written
- * by the `createDiagram` edit the canvas uses, with the name as its id and its title.
+ * by the `createDiagram` edit the canvas uses, with the name as its id and, unless another is
+ * given, as its title.
  */
-export function newDiagramText(kind: DiagramStarterId, name: string): string {
-  const title = name.trim().replace(/\.meltemi$/, "");
+export function newDiagramText(kind: DiagramStarterId, name: string, title?: string): string {
+  const stem = name.trim().replace(/\.meltemi$/, "");
   const planned = planEdit(compile(""), {
     kind: "createDiagramFromStarter",
     starter: kind,
-    id: diagramId(title),
-    title,
+    id: diagramId(stem),
+    title: title ?? stem,
   });
   if (!planned.ok) throw new Error(planned.rejection.reason);
   return applyTextEdits("", planned.plan.edits);

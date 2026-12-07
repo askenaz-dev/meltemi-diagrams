@@ -14,7 +14,12 @@ export interface MenuEntry {
   readonly keys?: string;
   /** An entry that removes or replaces something: drawn in the colour of errors. */
   readonly danger?: boolean;
-  readonly run: () => void;
+  /**
+   * An entry that is a link: it opens this address in a new tab, and can be copied or opened with
+   * the middle button like any link. `run`, if any, runs as well.
+   */
+  readonly href?: string;
+  readonly run?: () => void;
 }
 
 export interface MenuOptions {
@@ -48,24 +53,23 @@ function fillMenu(menu: HTMLElement, entries: readonly (MenuEntry | "-")[], clos
     const label = h("span", { class: "pg-menu-label", lang: entry.lang }, entry.label);
     if (choice) label.prepend(icon(ICONS.check));
     else if (entry.icon) label.prepend(icon(entry.icon));
-    const item = h(
-      "button",
-      {
-        type: "button",
-        class: entry.danger ? "pg-menu-item danger" : "pg-menu-item",
-        role: choice ? "menuitemradio" : "menuitem",
-        "aria-checked": choice ? String(entry.checked) : undefined,
-        "aria-keyshortcuts": entry.keys,
-        disabled: entry.disabled,
-        tabindex: "-1",
-      },
-      label,
-    );
+    const attributes = {
+      class: entry.danger ? "pg-menu-item danger" : "pg-menu-item",
+      role: choice ? "menuitemradio" : "menuitem",
+      "aria-checked": choice ? String(entry.checked) : undefined,
+      "aria-keyshortcuts": entry.keys,
+      tabindex: "-1",
+    };
+    const item =
+      entry.href !== undefined
+        ? h("a", { ...attributes, href: entry.href, target: "_blank", rel: "noopener" }, label)
+        : h("button", { ...attributes, type: "button", disabled: entry.disabled }, label);
     if (entry.keys) label.append(h("kbd", { class: "pg-menu-keys" }, entry.keys));
     if (entry.detail) item.append(h("span", { class: "pg-menu-detail" }, entry.detail));
+    // A link opens its page itself; the menu only closes.
     item.addEventListener("click", () => {
       close();
-      entry.run();
+      entry.run?.();
     });
     menu.append(item);
   }
@@ -73,12 +77,10 @@ function fillMenu(menu: HTMLElement, entries: readonly (MenuEntry | "-")[], clos
 
 /** Arrow keys, Home and End move among the items; Escape and Tab close. */
 function menuKeys(menu: HTMLElement, close: (focus: boolean) => void): void {
-  const items = () => [
-    ...menu.querySelectorAll<HTMLButtonElement>("[role^=menuitem]:not([disabled])"),
-  ];
+  const items = () => [...menu.querySelectorAll<HTMLElement>("[role^=menuitem]:not([disabled])")];
   menu.addEventListener("keydown", (e) => {
     const list = items();
-    const index = list.indexOf(document.activeElement as HTMLButtonElement);
+    const index = list.indexOf(document.activeElement as HTMLElement);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const next = (index + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length;
@@ -152,7 +154,7 @@ export function menuButton(
     button.setAttribute("aria-expanded", "true");
     open = { close: closeHandle };
     document.addEventListener("pointerdown", outside, true);
-    const list = [...menu.querySelectorAll<HTMLButtonElement>("[role^=menuitem]:not([disabled])")];
+    const list = [...menu.querySelectorAll<HTMLElement>("[role^=menuitem]:not([disabled])")];
     const checked = list.find((item) => item.getAttribute("aria-checked") === "true");
     (focusLast ? list[list.length - 1] : (checked ?? list[0]))?.focus();
   };
@@ -226,5 +228,5 @@ export function contextMenu(
   document.addEventListener("pointerdown", outside, true);
   window.addEventListener("blur", blur);
   window.addEventListener("resize", blur);
-  menu.querySelector<HTMLButtonElement>("[role^=menuitem]:not([disabled])")?.focus();
+  menu.querySelector<HTMLElement>("[role^=menuitem]:not([disabled])")?.focus();
 }
