@@ -39,7 +39,7 @@ trailers.
   in English and Spanish, and `doctor`'s advice. Tests: a fresh copy, CRLF, an added file, an
   unreadable mark, the repository's copies without one; every state, a failed swap, `--user` and
   the usage errors.
-- [ ] 4.2 The release check's journey and the runtime's run check `skill update --check --json`
+- [x] 4.2 The release check's journey and the runtime's run check `skill update --check --json`
   after `skill install`.
 
 ## 5. Documentation

@@ -605,7 +605,14 @@ export async function runRuntime(entries, runtime, { scratch } = {}) {
     }
     lines.push(`export --format png: ${png.length} bytes`);
     mdg("skill install", "skill", "install", "shop", "--agent", "all");
-    lines.push("skill install: .claude/skills and .agents/skills");
+    const report = JSON.parse(
+      mdg("skill update --check", "skill", "update", "shop", "--check", "--json"),
+    );
+    const states = report.copies.map((copy) => copy.state);
+    if (states.length !== 2 || states.some((state) => state !== "current")) {
+      throw new Error(`skill update --check found ${states.join(", ") || "no copy"}`);
+    }
+    lines.push("skill install and skill update --check: 2 current copies");
     const { url, info } = await mcpInitialize(
       node,
       [cli, "mcp", "--folder", join(work, "shop"), "--port", "0", "--preview-content-only"],

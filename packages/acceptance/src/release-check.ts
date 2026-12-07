@@ -176,6 +176,18 @@ function journey(folder: string, cliBin: string): string[] {
     exists(`shop/${agentFolder}/skills/meltemi-diagrams/SKILL.md`);
   }
   lines.push("skill install --agent all: .claude/skills and .agents/skills");
+  // A copy just installed is current: its mark matches its files and the shipped skill.
+  const report = JSON.parse(mdg("skill", "update", "shop", "--check", "--json")) as {
+    copies: { folder: string; state: string; action: string }[];
+  };
+  const found = report.copies.map((copy) => `${copy.folder} ${copy.state} (${copy.action})`);
+  if (
+    found.length !== 2 ||
+    report.copies.some((c) => c.state !== "current" || c.action !== "none")
+  ) {
+    throw new Error(`skill update --check found ${found.join(", ") || "no copy"}`);
+  }
+  lines.push(`skill update --check: ${found.join(", ")}`);
   return lines;
 }
 
