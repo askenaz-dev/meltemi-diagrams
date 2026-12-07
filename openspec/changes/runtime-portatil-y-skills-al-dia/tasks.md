@@ -34,11 +34,12 @@ trailers.
 
 ## 4. The skill
 
-- [ ] 4.1 The fingerprint and the mark; `skill install` writes it. Tests: a fresh copy, CRLF, an
-  added file, an unreadable mark; the repository's copies hold none.
-- [ ] 4.2 `skill update` with `--check` and `--json`, the staged swap, messages in English and
-  Spanish, and `doctor`'s advice. Tests for every state, a failed swap and the usage errors.
-- [ ] 4.3 The release check's journey and the runtime's run check `skill update --check --json`
+- [x] 4.1 The fingerprint and the mark, which `skill install` writes; `skill update` with
+  `--check` and `--json`, the staged swap (with a short retry of Windows' transient EPERM), messages
+  in English and Spanish, and `doctor`'s advice. Tests: a fresh copy, CRLF, an added file, an
+  unreadable mark, the repository's copies without one; every state, a failed swap, `--user` and
+  the usage errors.
+- [ ] 4.2 The release check's journey and the runtime's run check `skill update --check --json`
   after `skill install`.
 
 ## 5. Documentation

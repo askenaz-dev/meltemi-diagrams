@@ -42,6 +42,7 @@ Commands:
   publish [folder]       Publish the catalog as a web page of the cloud service (--unpublish)
   projects               List your cloud projects: id, name, role, last change (--json)
   skill install [folder] Give a project's coding agents the skill that draws Meltemi diagrams
+  skill update [folder]  Update the copies of the skill nobody changed (--check, --json)
   skill prompt           Print the prompt a coding agent follows to install the skill and prove it
   mcp                    Serve the MCP tools on this machine for a coding agent (--folder, --port)
   doctor [folder]        Check Node, the browser and FFmpeg of exports, the skill and the sign-in
@@ -210,6 +211,7 @@ Exit codes: 0 nothing failed (warnings included), 1 a check failed, 2 usage erro
 `,
     /** `init --help`: the template names, joined. */
     skill: `Usage: skill install [folder] [options]
+       skill update [folder] [options]
        skill prompt
 
 install writes the meltemi-diagrams skill, which teaches coding agents to draw, convert and
@@ -217,18 +219,32 @@ export Meltemi diagrams, into the folder (the working folder by default), in the
 agents read: .claude/skills/meltemi-diagrams for Claude Code, .agents/skills/meltemi-diagrams for
 Codex, Cursor, GitHub Copilot, Gemini CLI, Devin Desktop (Windsurf) and any other agent that
 reads .agents/skills. Each folder is written once. Its commands are written as this command
-line's (mdg validate, mdg preview). A copy already there is kept. Only skill folders are written,
-never an instruction file of the project.
+line's (mdg validate, mdg preview). A copy already there is kept. Each copy holds its mark,
+.meltemi-skill.json: the version and a fingerprint of the files written. Only skill folders are
+written, never an instruction file of the project.
+
+update looks in the same folders and replaces each copy whose files still match its mark and
+that is older than this command line. A copy that was changed is named and left, and so is one
+newer than the command line; a copy without a mark that equals this version's skill gets one.
 
 prompt prints the agent setup prompt: the text a coding agent reads and follows to install the
 skill and prove it draws, also at https://diagrams.meltemi.dev/agent-setup/prompt.md.
 
-Options for install:
+Options for install and update:
   --agent <names>    claude, codex, cursor, copilot, gemini, windsurf, devin, agents or all (all
                      by default: both folders); several as a comma-separated list or repeated
-  --user             Install into your own folders (~/.claude/skills, ~/.agents/skills), for
-                     every project
+  --user             Your own folders (~/.claude/skills, ~/.agents/skills), for every project
+
+Options for install:
   --force            Replace a copy already there (only the skill's own folder)
+
+Options for update:
+  --check            Write nothing; say what would be done
+  --json             Print one JSON object: version, applied, and copies with path, folder,
+                     state, installed and action
+
+Exit codes for update: 0 it ran (copies left included), 1 a copy could not be written, 2 usage
+error.
 `,
     init: (templates: string) => `Usage: init [folder] [options]
 
@@ -657,13 +673,42 @@ token was refused.
     folderSummary: (check: boolean, files: number, folder: string, parts: readonly string[]) =>
       `${check ? "Would import" : "Imported"} ${count(files, "file")} from ${folder}: ${parts.join(", ")}`,
   },
-  /** `skill install`: what it wrote and why it refused. */
+  /** `skill install` and `skill update`: what they wrote and why they refused. */
   skill: {
     wrote: (path: string) => `Wrote ${path}`,
     subcommand: (given: string) =>
       given === ""
         ? "Name what to do: skill install [folder]."
-        : `There is no skill command \`${given}\`; the commands are: skill install [folder], skill prompt.`,
+        : `There is no skill command \`${given}\`; the commands are: skill install [folder], skill update [folder], skill prompt.`,
+    installOptions: "--check and --json go with skill update.",
+    updateForce: "skill update never replaces a copy that was changed; skill install --force does.",
+    noCopy: "No copy of the skill here; skill install writes one.",
+    updateFailed: (path: string, reason: string) =>
+      `Could not update ${path} (${reason}); the copy is as it was.`,
+    /** One copy `skill update` found: what it is and what was (or, with --check, would be) done. */
+    copyLine: (
+      path: string,
+      state: "current" | "outdated" | "changed" | "newer" | "unmarked",
+      action: "none" | "update" | "mark" | "leave",
+      installed: string | null,
+      version: string,
+      check: boolean,
+    ) => {
+      const left = check ? "Would leave" : "Left";
+      if (state === "current") return `Up to date: ${path} (${installed ?? version})`;
+      if (state === "outdated") {
+        return `${check ? "Would update" : "Updated"} ${path} from ${installed} to ${version}`;
+      }
+      if (state === "changed") {
+        return `${left} ${path}: changed since it was installed (${installed}); skill install --force replaces it with ${version}`;
+      }
+      if (state === "newer") {
+        return `${left} ${path}: ${installed} is newer than this command line, ${version}; npm install --global @meltemi/diagrams-cli@latest updates the command line`;
+      }
+      if (action === "mark")
+        return `${check ? "Would mark" : "Marked"} ${path}: it is the skill of ${version}`;
+      return `${left} ${path}: it has no install mark (${installed ?? "no version"}); skill install --force replaces it with ${version}`;
+    },
     tooMany: "Give one folder at most.",
     userWithFolder: "--user installs into your own folders; give no folder with it.",
     unknownAgent: (agent: string, agents: readonly string[]) =>
@@ -692,7 +737,7 @@ token was refused.
     skillOlder: (copies: readonly string[], tool: string) =>
       `The skill: ${copies.join("; ")}; one is older than the command line, ${tool}`,
     skillOlderFix:
-      "Update it the way it was installed: skill install --force, the plugin's update, or npx skills update.",
+      "Update it the way it was installed: skill update, the plugin's update, or npx skills update.",
     skillNewer: (copies: readonly string[], tool: string) =>
       `The skill: ${copies.join("; ")}; one is newer than the command line, ${tool}`,
     skillNewerFix: "Update the command line: npm install --global @meltemi/diagrams-cli@latest.",
