@@ -11,17 +11,16 @@ trailers.
 
 ## 2. The runtime
 
-- [ ] 2.1 `scripts/windows-runtime.mjs`: the Node pin and the cached, checked archive; the ZIP
-  writer and reader on `node:zlib` (sorted, epoch, CRC and size checks, path refusals, limits).
-  Tests: round trip, determinism, a tampered archive, an escaping entry.
-- [ ] 2.2 The assembly from an installed `node_modules`: pnpm's entries left out, the native-addon
-  and `os`/`cpu` guards, `runtime.json` with `source` and `packages`. Tests on a fixture folder and
-  a fake Node archive.
-- [ ] 2.3 `check`: the ZIP against `manifest.json` and `runtime.json`, extraction to a scratch
-  folder and, on Windows, the run (`--version`, purchase project, SVG and PNG, skill, MCP
-  `initialize`). Tests: a changed `bin.js`, a manifest without the runtime.
-- [ ] 2.4 `pnpm runtime:windows`: pack into a scratch folder, install hoisted for `win32`/`x64`
-  without scripts, assemble, check and run. Run it on this Windows machine.
+- [x] 2.1 `scripts/windows-runtime.mjs` and its declarations: the Node pin and the cached, checked
+  archive; the ZIP writer and reader on `node:zlib` (sorted, epoch, CRC and size checks, path
+  refusals, limits); the assembly from an installed `node_modules` (pnpm's entries left out, the
+  native-addon and `os`/`cpu` guards, `runtime.json` with `source` and `packages`); `check` against
+  `manifest.json` and `runtime.json`; the run on Windows (`--version`, purchase project, SVG and
+  PNG, skill, MCP `initialize`). Tests in `windows-runtime.test.ts`: round trip, determinism, a
+  tampered archive, an escaping entry, the guards, a changed `bin.js`, a manifest without the runtime.
+- [ ] 2.2 `pnpm runtime:windows`: pack into a scratch folder, install hoisted for `win32`/`x64`
+  without scripts, assemble, check and run; the release check's pnpm helpers move to
+  `workspace.ts`. Run it on this Windows machine.
 
 ## 3. The release
 
@@ -39,7 +38,8 @@ trailers.
   added file, an unreadable mark; the repository's copies hold none.
 - [ ] 4.2 `skill update` with `--check` and `--json`, the staged swap, messages in English and
   Spanish, and `doctor`'s advice. Tests for every state, a failed swap and the usage errors.
-- [ ] 4.3 The release check's journey runs `skill update --check --json` after `skill install`.
+- [ ] 4.3 The release check's journey and the runtime's run check `skill update --check --json`
+  after `skill install`.
 
 ## 5. Documentation
 
