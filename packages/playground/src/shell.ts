@@ -51,6 +51,7 @@ import {
   importDialog,
   shareDialog,
 } from "./dialogs.js";
+import { DOCS_GUIDES, agentSetupHref, docsUrl } from "./docs.js";
 import { EmptySea, showEmptySea } from "./empty-sea.js";
 import { openExportDialog, writePlayer } from "./exports/dialog.js";
 import {
@@ -457,8 +458,14 @@ export class Playground {
       },
       () => this.languageMenu(),
     );
-    // On a narrow screen the header is one row: the theme, About and the language are in More.
-    for (const control of [theme, about, languageButton]) control.classList.add("in-more");
+    // The way to the documentation: the guides a person of the page looks for, in its language.
+    const docs = menuButton(
+      { id: "docs", label: m.docs.button, icon: "book", name: m.docs.name, menu: m.docs.menu },
+      () => this.docsMenu(),
+    );
+    // On a narrow screen the header is one row: the documentation, the theme, About and the
+    // language are in More.
+    for (const control of [docs, theme, about, languageButton]) control.classList.add("in-more");
     const more = menuButton({ id: "more", label: m.header.more, icon: "more" }, () => [
       {
         label: themeName(),
@@ -466,6 +473,8 @@ export class Playground {
         run: () => theme.click(),
       },
       { label: m.header.about, icon: ICONS.info, run: () => aboutDialog(this) },
+      "-",
+      ...this.docsMenu(),
       "-",
       ...this.languageMenu(),
     ]);
@@ -491,6 +500,7 @@ export class Playground {
         this.downloadMenu(),
       ),
       h("span", { class: "separator", role: "presentation" }),
+      docs,
       theme,
       about,
       languageButton,
@@ -805,6 +815,28 @@ export class Playground {
         label: m.continue,
         detail: m.continueDetail,
         run: () => continueDialog(this),
+      },
+    ];
+  }
+
+  /**
+   * The documentation: the guides of docs.meltemi.dev in the interface's language, each a link that
+   * opens in a new tab, and the page that sets a coding agent up.
+   */
+  private docsMenu(): (MenuEntry | "-")[] {
+    const m = messages().docs;
+    const locale = getLocale();
+    return [
+      ...DOCS_GUIDES.map((guide) => ({
+        label: m.guides[guide].label,
+        detail: m.guides[guide].detail,
+        href: docsUrl(guide, locale),
+      })),
+      "-",
+      {
+        label: m.setup.label,
+        detail: m.setup.detail,
+        href: agentSetupHref(this.session.kind === "local", messages().about.agentsPage),
       },
     ];
   }

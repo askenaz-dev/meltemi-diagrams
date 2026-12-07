@@ -4864,7 +4864,7 @@ const tests: Test[] = [
     },
   },
   {
-    name: "on a phone the header and the canvas's tools are a row each, and More holds the theme, About and the language",
+    name: "on a phone the header and the canvas's tools are a row each, and More holds the documentation, the theme, About and the language",
     viewport: { width: 375, height: 812 },
     touch: true,
     async run({ page }) {
@@ -4892,22 +4892,31 @@ const tests: Test[] = [
       const shown = (await tools.boundingBox())!;
       assert.ok(shown.x >= 0 && shown.x + shown.width <= 412, "the relation menu is in view");
       await page.keyboard.press("Escape");
-      // The theme, About and the language are in More, which is only on a narrow screen.
+      // The documentation, the theme, About and the language are in More, which is only on a
+      // narrow screen.
       const more = page.getByRole("button", { name: en.header.more, exact: true });
       const themeButton = page.locator(`.topbar button[aria-label="${en.header.themeToDark}"]`);
       assert.equal(await themeButton.isVisible(), false);
       assert.equal(await page.getByRole("button", { name: en.header.about }).isVisible(), false);
+      assert.equal(await page.getByRole("button", { name: en.docs.name }).isVisible(), false);
       await more.tap();
       const menu = page.locator("#menu-more");
       assert.deepEqual(await menu.locator(".pg-menu-label").allTextContents(), [
         en.header.themeToDark,
         en.header.about,
+        en.docs.guides.overview.label,
+        en.docs.guides.gettingStarted.label,
+        en.docs.guides.editor.label,
+        en.docs.guides.agents.label,
+        en.docs.guides.cli.label,
+        en.docs.setup.label,
         en.language.auto,
         "English",
         "Español",
       ]);
       const box = (await menu.boundingBox())!;
       assert.ok(box.x >= 0 && box.x + box.width <= 412, "More's menu is in view");
+      assert.ok(box.y + box.height <= 812, "More's menu is inside the screen");
       await menu.evaluate((m) => Promise.all(m.getAnimations().map((a) => a.finished)));
       await page.screenshot({ path: join(output, "phone-more.png") });
       await menu.getByRole("menuitem", { name: en.header.themeToDark }).tap();
@@ -5341,6 +5350,135 @@ const tests: Test[] = [
     },
   },
   {
+    name: "an empty project: the canvas offers each kind of diagram, and New diagram writes, opens and keeps one",
+    async run({ page }) {
+      await emptyProject(page);
+      const stage = page.locator("#app .stage");
+      const offered = stage.locator(".empty .empty-actions [data-create]");
+      assert.deepEqual(
+        await offered.evaluateAll((buttons) => buttons.map((b) => b.getAttribute("data-create"))),
+        ["flow", "sequence", "c4", "gantt", "whiteboard", "kanban", "free"],
+      );
+      await page.screenshot({ path: join(output, "empty-canvas-create.png") });
+      // The canvas's own button: a new source of its kind, opened and drawn, and the sea leaves.
+      await stage.locator('.empty-actions [data-create="sequence"]').click();
+      await expectOpen(page, "sequence.meltemi");
+      await analysed(page);
+      await until(
+        page,
+        "the sea gone",
+        () =>
+          (window as unknown as { meltemiSea: { empty?: SeaSeen } }).meltemiSea.empty?.shown ===
+          false,
+      );
+      assert.equal(await page.locator(".sea").count(), 0);
+      assert.match((await page.locator(".statusbar").textContent()) ?? "", /sequence\.meltemi/);
+      assert.match(
+        await page.evaluate(() =>
+          (
+            window as unknown as { meltemiPlayground: { studio: { text(path: string): string } } }
+          ).meltemiPlayground.studio.text("sequence.meltemi"),
+        ),
+        /diagram sequence: sequence/,
+      );
+      // The toolbar's New diagram with project.json open, which the canvas once sent nowhere: a
+      // second source, named apart from the first.
+      await page.evaluate(() =>
+        (
+          window as unknown as { meltemiPlayground: { openFile(path: string): void } }
+        ).meltemiPlayground.openFile("project.json"),
+      );
+      await until(
+        page,
+        "project.json's offer",
+        () => document.querySelector("#app .empty-actions [data-create]") !== null,
+      );
+      await page.locator("#app .toolbar .new-diagram").click();
+      await page.locator('#app .menu [data-create="sequence"]').click();
+      await expectOpen(page, "sequence-2.meltemi");
+      // Both stay in the browser: they are there after a reload.
+      await until(page, "the new files kept", () => {
+        const kept = localStorage.getItem("meltemi-playground:project:v1") ?? "";
+        return kept.includes('"sequence-2.meltemi"') && kept.includes('"sequence.meltemi"');
+      });
+      await page.reload();
+      await ready(page);
+      await expectOpen(page, "sequence-2.meltemi");
+      assert.equal(await page.locator('.tree li[data-key="f:sequence.meltemi"]').count(), 1);
+    },
+  },
+  {
+    name: "Docs: the header's menu links the guides and the agent setup, each in a new tab",
+    async run({ page }) {
+      const button = page.getByRole("button", { name: en.docs.name, exact: true });
+      assert.equal(await button.isVisible(), true);
+      await button.click();
+      const menu = page.locator("#menu-docs");
+      await menu.evaluate((m) => Promise.all(m.getAnimations().map((a) => a.finished)));
+      const links = await menu.locator("a.pg-menu-item").evaluateAll((items) =>
+        items.map((a) => ({
+          label: a.querySelector(".pg-menu-label")?.textContent,
+          href: a.getAttribute("href"),
+          target: a.getAttribute("target"),
+          rel: a.getAttribute("rel"),
+        })),
+      );
+      const tab = { target: "_blank", rel: "noopener" };
+      assert.deepEqual(links, [
+        {
+          label: en.docs.guides.overview.label,
+          href: "https://docs.meltemi.dev/diagrams/",
+          ...tab,
+        },
+        {
+          label: en.docs.guides.gettingStarted.label,
+          href: "https://docs.meltemi.dev/diagrams/getting-started/",
+          ...tab,
+        },
+        {
+          label: en.docs.guides.editor.label,
+          href: "https://docs.meltemi.dev/diagrams/editor/#installing",
+          ...tab,
+        },
+        {
+          label: en.docs.guides.agents.label,
+          href: "https://docs.meltemi.dev/diagrams/agents/",
+          ...tab,
+        },
+        { label: en.docs.guides.cli.label, href: "https://docs.meltemi.dev/diagrams/cli/", ...tab },
+        { label: en.docs.setup.label, href: "agent-setup/", ...tab },
+      ]);
+      const box = (await menu.boundingBox())!;
+      assert.ok(box.x + box.width <= 1440, "the menu is in view");
+      await page.screenshot({ path: join(output, "docs-menu.png") });
+      // The keys move among the links as among buttons, from the first, which has the focus.
+      assert.equal(
+        await page.evaluate(() => document.activeElement?.getAttribute("href")),
+        "https://docs.meltemi.dev/diagrams/",
+      );
+      await page.keyboard.press("ArrowDown");
+      assert.equal(
+        await page.evaluate(() => document.activeElement?.getAttribute("href")),
+        "https://docs.meltemi.dev/diagrams/getting-started/",
+      );
+      // A link closes the menu (the suite keeps the page from leaving its origin).
+      await page.evaluate(() =>
+        document.addEventListener("click", (e) => e.preventDefault(), { capture: true }),
+      );
+      await menu.getByRole("menuitem", { name: new RegExp(en.docs.guides.editor.label) }).click();
+      assert.equal(await menu.isHidden(), true);
+      // About links the documentation too.
+      await page.getByRole("button", { name: en.header.about, exact: true }).click();
+      assert.equal(
+        await page
+          .locator("dialog[open]")
+          .getByRole("link", { name: en.about.docs })
+          .getAttribute("href"),
+        "https://docs.meltemi.dev/diagrams/",
+      );
+    },
+  },
+  {
     name: "the sea: comes to rest within 5 seconds, with no frame after",
     async run({ page }) {
       const since = Date.now();
@@ -5461,6 +5599,29 @@ const tests: Test[] = [
       );
       const agents = page.locator("dialog[open]").getByRole("link", { name: es.about.agents });
       assert.equal(await agents.getAttribute("href"), "es/agent-setup/");
+      assert.equal(
+        await page
+          .locator("dialog[open]")
+          .getByRole("link", { name: es.about.docs })
+          .getAttribute("href"),
+        "https://docs.meltemi.dev/es/diagrams/",
+      );
+      await page.keyboard.press("Escape");
+      // The Docs menu opens the Spanish guides, and the Spanish agent setup page.
+      await page.getByRole("button", { name: es.docs.name, exact: true }).click();
+      assert.deepEqual(
+        await page
+          .locator("#menu-docs a.pg-menu-item")
+          .evaluateAll((items) => items.map((a) => a.getAttribute("href"))),
+        [
+          "https://docs.meltemi.dev/es/diagrams/",
+          "https://docs.meltemi.dev/es/diagrams/getting-started/",
+          "https://docs.meltemi.dev/es/diagrams/editor/#instalación",
+          "https://docs.meltemi.dev/es/diagrams/agents/",
+          "https://docs.meltemi.dev/es/diagrams/cli/",
+          "es/agent-setup/",
+        ],
+      );
       await page.keyboard.press("Escape");
       const fold = page.getByRole("button", {
         name: "Ocultar el panel de propiedades",

@@ -1,4 +1,6 @@
+import { getLocale } from "@meltemi/diagrams-i18n";
 import { importText, stemOf, type ImportResult } from "@meltemi/diagrams-import";
+import { agentSetupHref, docsUrl } from "./docs.js";
 import { cleanPath, isImagePath, isTextPath } from "./files.js";
 import { markdown } from "./code/markdown.js";
 import { messages } from "./messages/index.js";
@@ -277,14 +279,20 @@ export function aboutDialog(playground: Playground): void {
     ),
     list,
     h("p", {}, h("a", { href: "NOTICES.md", target: "_blank", rel: "noopener" }, m.notices)),
-    // The agent setup page beside the playground, in the interface's language (decision 0063).
+    // The documentation, and the agent setup page beside the playground, in the interface's
+    // language (decision 0063).
+    h(
+      "p",
+      {},
+      h("a", { href: docsUrl("overview", getLocale()), target: "_blank", rel: "noopener" }, m.docs),
+    ),
     h(
       "p",
       {},
       h(
         "a",
         {
-          href: playground.session.kind === "local" ? "/agent-setup/local/prompt.md" : m.agentsPage,
+          href: agentSetupHref(playground.session.kind === "local", m.agentsPage),
           target: "_blank",
           rel: "noopener",
         },

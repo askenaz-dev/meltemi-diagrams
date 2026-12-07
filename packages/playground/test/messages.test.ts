@@ -49,6 +49,8 @@ describe("the playground's catalog", () => {
         "Ctrl+B",
         "Ctrl+J",
         "Ctrl+Alt+B",
+        // The header's short name for the documentation.
+        "Docs",
       ]),
     ).toEqual([]);
   });
