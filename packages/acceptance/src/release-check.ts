@@ -1,6 +1,7 @@
 // The release check: every package built from clean, packed, its tarball checked, the CLI installed
 // from the tarballs into an empty folder (never from the registry) and run through the main
-// journey, and the VS Code extension packaged. Nothing is published. Usage: pnpm release:check
+// journey, the portable Windows runtime assembled from the same tarballs (and run on Windows), and
+// the VS Code extension packaged. Nothing is published. Usage: pnpm release:check
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -25,6 +26,7 @@ import { FOLDER_TOOLS } from "../../mcp/src/catalogue/folder.js";
 import { inspectionOf } from "../../mcp/src/preview/inspection.js";
 import { REPO_ROOT, TOOL_VERSION } from "./corpus.js";
 import { readTarball } from "./tarball.js";
+import { buildWindowsRuntime, runWindowsRuntime } from "./windows-runtime.js";
 import {
   type Manifest,
   type Tarball,
@@ -449,6 +451,14 @@ export async function runReleaseCheck(): Promise<StepResult[]> {
     rmSync(scratch, { recursive: true, force: true });
   }
 
+  let runtime: Buffer | undefined;
+  const assembled = await step("Assemble the portable Windows runtime", async () => {
+    const built = await buildWindowsRuntime({ tarballs, out: RELEASE_DIR });
+    runtime = built.zip;
+    return built.lines;
+  });
+  if (assembled) await step("Run the portable Windows runtime", () => runWindowsRuntime(runtime!));
+
   await step("Package the VS Code extension", () => {
     const run = pnpm(["vscode:package"], REPO_ROOT);
     if (run.status !== 0) throw new Error(`pnpm vscode:package failed:\n${output(run)}`);
@@ -462,7 +472,7 @@ export async function runReleaseCheck(): Promise<StepResult[]> {
 
   await step("Write the release manifest", () => {
     const files = readdirSync(RELEASE_DIR)
-      .filter((f) => f.endsWith(".tgz") || f.endsWith(".vsix"))
+      .filter((f) => f.endsWith(".tgz") || f.endsWith(".vsix") || f.endsWith(".zip"))
       .sort()
       .map((file) => {
         const bytes = readFileSync(join(RELEASE_DIR, file));
