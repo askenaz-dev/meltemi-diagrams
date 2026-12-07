@@ -45,6 +45,7 @@ Comandos:
   logout                    Revocar el token de la nube guardado y olvidarlo
   skill install [carpeta]   Dar a los agentes de programación de un proyecto la skill que dibuja
                             diagramas de Meltemi
+  skill update [carpeta]    Actualizar las copias de la skill que nadie cambió (--check, --json)
   skill prompt              Imprimir el prompt que sigue un agente de programación para instalar
                             la skill y demostrar que funciona
   mcp                       Servir las herramientas MCP en esta máquina para un agente de
@@ -247,6 +248,7 @@ Opciones:
 Códigos de salida: 0 nada falló (avisos incluidos), 1 falló una comprobación, 2 error de uso.
 `,
     skill: `Uso: skill install [carpeta] [opciones]
+     skill update [carpeta] [opciones]
      skill prompt
 
 install escribe la skill meltemi-diagrams, que enseña a los agentes de programación a dibujar,
@@ -255,20 +257,36 @@ carpetas que leen los agentes: .claude/skills/meltemi-diagrams para Claude Code,
 .agents/skills/meltemi-diagrams para Codex, Cursor, GitHub Copilot, Gemini CLI, Devin Desktop
 (Windsurf) y cualquier otro agente que lea .agents/skills. Cada carpeta se escribe una vez. Sus
 comandos se escriben como los de esta línea de comandos (mdg validate, mdg preview). Una copia
-que ya está se conserva. Solo se escriben carpetas de skills, nunca un archivo de instrucciones
+que ya está se conserva. Cada copia lleva su marca, .meltemi-skill.json: la versión y una huella
+de los archivos escritos. Solo se escriben carpetas de skills, nunca un archivo de instrucciones
 del proyecto.
+
+update mira en las mismas carpetas y reemplaza cada copia cuyos archivos siguen coincidiendo con
+su marca y que es anterior a esta línea de comandos. Una copia que se cambió se nombra y se deja,
+igual que una posterior a la línea de comandos; una copia sin marca igual a la skill de esta
+versión recibe la suya.
 
 prompt imprime el prompt de configuración para agentes: el texto que un agente de programación
 lee y sigue para instalar la skill y demostrar que dibuja, también en
 https://diagrams.meltemi.dev/agent-setup/prompt.md.
 
-Opciones de install:
+Opciones de install y update:
   --agent <nombres>  claude, codex, cursor, copilot, gemini, windsurf, devin, agents o all (all
                      por defecto: las dos carpetas); varios en una lista separada por comas o
                      repitiendo la opción
-  --user             Instalarla en tus propias carpetas (~/.claude/skills, ~/.agents/skills),
-                     para todo proyecto
+  --user             Tus propias carpetas (~/.claude/skills, ~/.agents/skills), para todo
+                     proyecto
+
+Opciones de install:
   --force            Reemplazar una copia que ya está (solo la carpeta de la skill)
+
+Opciones de update:
+  --check            No escribir nada; decir qué se haría
+  --json             Imprimir un objeto JSON: version, applied, y copies con path, folder,
+                     state, installed y action
+
+Códigos de salida de update: 0 se ejecutó (con copias dejadas), 1 no se pudo escribir una copia,
+2 error de uso.
 `,
     init: (templates) => `Uso: init [carpeta] [opciones]
 
@@ -691,7 +709,29 @@ iniciada o el token fue rechazado.
     subcommand: (given) =>
       given === ""
         ? "Indica qué hacer: skill install [carpeta]."
-        : `No existe el comando de skill \`${given}\`; los comandos son: skill install [carpeta], skill prompt.`,
+        : `No existe el comando de skill \`${given}\`; los comandos son: skill install [carpeta], skill update [carpeta], skill prompt.`,
+    installOptions: "--check y --json van con skill update.",
+    updateForce: "skill update nunca reemplaza una copia que se cambió; skill install --force sí.",
+    noCopy: "No hay ninguna copia de la skill aquí; skill install escribe una.",
+    updateFailed: (path, reason) =>
+      `No se pudo actualizar ${path} (${reason}); la copia quedó como estaba.`,
+    copyLine: (path, state, action, installed, version, check) => {
+      const left = check ? "Se dejaría" : "Se dejó";
+      if (state === "current") return `Al día: ${path} (${installed ?? version})`;
+      if (state === "outdated") {
+        return `${check ? "Se actualizaría" : "Se actualizó"} ${path} de ${installed} a ${version}`;
+      }
+      if (state === "changed") {
+        return `${left} ${path}: cambió desde que se instaló (${installed}); skill install --force la reemplaza por la ${version}`;
+      }
+      if (state === "newer") {
+        return `${left} ${path}: la ${installed} es posterior a esta línea de comandos, ${version}; npm install --global @meltemi/diagrams-cli@latest actualiza la línea de comandos`;
+      }
+      if (action === "mark") {
+        return `${check ? "Se marcaría" : "Se marcó"} ${path}: es la skill de la ${version}`;
+      }
+      return `${left} ${path}: no tiene marca de instalación (${installed ?? "sin versión"}); skill install --force la reemplaza por la ${version}`;
+    },
     tooMany: "Indica una carpeta como mucho.",
     userWithFolder: "--user la instala en tus propias carpetas; no indiques una carpeta con él.",
     unknownAgent: (agent, agents) =>
@@ -721,7 +761,7 @@ iniciada o el token fue rechazado.
     skillOlder: (copies, tool) =>
       `La skill: ${copies.join("; ")}; una es anterior a la línea de comandos, ${tool}`,
     skillOlderFix:
-      "Actualízala como la instalaste: skill install --force, la actualización del plugin o npx skills update.",
+      "Actualízala como la instalaste: skill update, la actualización del plugin o npx skills update.",
     skillNewer: (copies, tool) =>
       `La skill: ${copies.join("; ")}; una es posterior a la línea de comandos, ${tool}`,
     skillNewerFix:

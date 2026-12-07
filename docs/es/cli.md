@@ -29,6 +29,7 @@ nombra las rutas absolutas de la máquina, salvo que se pida.
 | `publish [folder]`          | Publica el catálogo como una página web del servicio de la nube                                                                 |
 | `projects`                  | Lista tus proyectos de la nube                                                                                                  |
 | `skill install [carpeta]`   | Da a los agentes de programación de un proyecto la skill que dibuja diagramas de Meltemi ([agentes](agents.md))                 |
+| `skill update [carpeta]`    | Actualiza las copias de la skill que nadie cambió ([agentes](agents.md))                                                        |
 | `skill prompt`              | Imprime el prompt que sigue un agente para instalar la skill y demostrar que funciona ([agentes](agents.md))                    |
 | `mcp`                       | Sirve las herramientas MCP en esta máquina para un agente de programación ([el servidor MCP local](#el-servidor-mcp-local-mcp)) |
 
@@ -249,7 +250,20 @@ instala en tus propias carpetas (`~/.claude/skills`, `~/.agents/skills`), y `--f
 una copia que ya está (solo la carpeta de la skill; sin él, el comando se niega con el código de
 salida 2 y no escribe nada). El comando escribe solo carpetas de skills, nunca un archivo de
 instrucciones del proyecto, y la skill nombra esta línea de comandos tal como se instala
-(`mdg validate`, `mdg preview`); los archivos se copian sin cambios.
+(`mdg validate`, `mdg preview`); los archivos se copian sin cambios. Cada copia lleva además
+`.meltemi-skill.json`, su marca: la versión que la escribió y una huella de sus archivos.
+
+`skill update [carpeta]` mira en las mismas carpetas, con los mismos `--agent` y `--user`, y
+reemplaza cada copia cuyos archivos siguen coincidiendo con su marca y que es anterior a esta línea
+de comandos. Una copia que se cambió desde que se instaló se nombra y se deja
+(`skill install --force` la reemplaza), igual que una copia posterior a la línea de comandos; una
+copia sin marca igual a la skill de esta versión recibe la suya. `--check` no escribe nada y dice
+qué haría, y `--json` imprime un objeto para programas: `version`, `applied` y `copies`, cada una
+con `path`, `folder`, `state` (`current`, `outdated`, `changed`, `newer` o `unmarked`),
+`installed` y `action` (`none`, `update`, `mark` o `leave`). El reemplazo se escribe al lado de la
+copia y se intercambia, así que una copia que no se puede escribir queda como estaba. El código de
+salida es 0 cuando se ejecutó, deje lo que deje, 1 cuando no se pudo escribir una copia y 2 para
+un error de uso, `--force` incluido.
 
 `skill prompt` imprime el prompt de configuración para agentes, el texto que un agente de
 programación lee y sigue para instalar la skill y demostrar que dibuja, que también sirve

@@ -1,7 +1,8 @@
 // The release check: every package built from clean, packed, its tarball checked, the CLI installed
 // from the tarballs into an empty folder (never from the registry) and run through the main
-// journey, and the VS Code extension packaged. Nothing is published. Usage: pnpm release:check
-import { spawn, spawnSync, type SpawnSyncReturns } from "node:child_process";
+// journey, the portable Windows runtime assembled from the same tarballs (and run on Windows), and
+// the VS Code extension packaged. Nothing is published. Usage: pnpm release:check
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
@@ -25,57 +26,23 @@ import { FOLDER_TOOLS } from "../../mcp/src/catalogue/folder.js";
 import { inspectionOf } from "../../mcp/src/preview/inspection.js";
 import { REPO_ROOT, TOOL_VERSION } from "./corpus.js";
 import { readTarball } from "./tarball.js";
+import { buildWindowsRuntime, runWindowsRuntime } from "./windows-runtime.js";
+import {
+  type Manifest,
+  type Tarball,
+  output,
+  pnpm,
+  tarballName,
+  workspacePackages,
+} from "./workspace.js";
 
 export const RELEASE_DIR = join(REPO_ROOT, "release");
 const SOURCE_CONDITION = "@meltemi/diagrams-source";
-
-interface Manifest {
-  name: string;
-  version: string;
-  private?: boolean;
-  bin?: Record<string, string>;
-  exports?: unknown;
-  types?: string;
-  dependencies?: Record<string, string>;
-}
 
 export interface StepResult {
   readonly step: string;
   readonly passed: boolean;
   readonly lines: readonly string[];
-}
-
-/** Runs pnpm: the one running this script when there is one, else the one on the path. */
-function pnpm(args: readonly string[], cwd: string): SpawnSyncReturns<string> {
-  const execPath = process.env.npm_execpath;
-  const options = {
-    cwd,
-    encoding: "utf8" as const,
-    maxBuffer: 256 * 1024 * 1024,
-    // Messages in English, whatever the machine's language.
-    env: { ...process.env, MELTEMI_LANG: "en" },
-  };
-  return execPath && /pnpm/i.test(execPath)
-    ? spawnSync(process.execPath, [execPath, ...args], options)
-    : spawnSync("pnpm", args, { ...options, shell: process.platform === "win32" });
-}
-
-const output = (run: SpawnSyncReturns<string>) =>
-  `${run.stdout ?? ""}${run.stderr ?? ""}`.trim().split("\n").slice(-12).join("\n");
-
-const manifestOf = (folder: string) =>
-  JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as Manifest;
-
-/** The packages of the workspace, public ones first by folder name. */
-function packages(): { folder: string; manifest: Manifest }[] {
-  return readdirSync(join(REPO_ROOT, "packages"), { withFileTypes: true })
-    .filter(
-      (e) => e.isDirectory() && existsSync(join(REPO_ROOT, "packages", e.name, "package.json")),
-    )
-    .map((e) => {
-      const folder = join(REPO_ROOT, "packages", e.name);
-      return { folder, manifest: manifestOf(folder) };
-    });
 }
 
 /** Every file path an `exports` map names, without the development condition. */
@@ -209,6 +176,18 @@ function journey(folder: string, cliBin: string): string[] {
     exists(`shop/${agentFolder}/skills/meltemi-diagrams/SKILL.md`);
   }
   lines.push("skill install --agent all: .claude/skills and .agents/skills");
+  // A copy just installed is current: its mark matches its files and the shipped skill.
+  const report = JSON.parse(mdg("skill", "update", "shop", "--check", "--json")) as {
+    copies: { folder: string; state: string; action: string }[];
+  };
+  const found = report.copies.map((copy) => `${copy.folder} ${copy.state} (${copy.action})`);
+  if (
+    found.length !== 2 ||
+    report.copies.some((c) => c.state !== "current" || c.action !== "none")
+  ) {
+    throw new Error(`skill update --check found ${found.join(", ") || "no copy"}`);
+  }
+  lines.push(`skill update --check: ${found.join(", ")}`);
   return lines;
 }
 
@@ -391,9 +370,9 @@ export async function runReleaseCheck(): Promise<StepResult[]> {
       return false;
     }
   };
-  const all = packages();
+  const all = workspacePackages();
   const publics = all.filter((p) => !p.manifest.private);
-  const tarballs: { name: string; file: string }[] = [];
+  const tarballs: Tarball[] = [];
 
   const built = await step("Build every package from clean", () => {
     for (const { folder } of all) {
@@ -414,10 +393,7 @@ export async function runReleaseCheck(): Promise<StepResult[]> {
     for (const { folder, manifest } of publics) {
       const run = pnpm(["pack", "--pack-destination", RELEASE_DIR], folder);
       if (run.status !== 0) throw new Error(`pnpm pack ${manifest.name} failed:\n${output(run)}`);
-      const file = join(
-        RELEASE_DIR,
-        `${manifest.name.replace(/^@/, "").replace("/", "-")}-${manifest.version}.tgz`,
-      );
+      const file = join(RELEASE_DIR, tarballName(manifest));
       if (!existsSync(file))
         throw new Error(`${manifest.name}: ${relative(REPO_ROOT, file)} was not written`);
       const bytes = readFileSync(file);
@@ -487,6 +463,14 @@ export async function runReleaseCheck(): Promise<StepResult[]> {
     rmSync(scratch, { recursive: true, force: true });
   }
 
+  let runtime: Buffer | undefined;
+  const assembled = await step("Assemble the portable Windows runtime", async () => {
+    const built = await buildWindowsRuntime({ tarballs, out: RELEASE_DIR });
+    runtime = built.zip;
+    return built.lines;
+  });
+  if (assembled) await step("Run the portable Windows runtime", () => runWindowsRuntime(runtime!));
+
   await step("Package the VS Code extension", () => {
     const run = pnpm(["vscode:package"], REPO_ROOT);
     if (run.status !== 0) throw new Error(`pnpm vscode:package failed:\n${output(run)}`);
@@ -500,7 +484,7 @@ export async function runReleaseCheck(): Promise<StepResult[]> {
 
   await step("Write the release manifest", () => {
     const files = readdirSync(RELEASE_DIR)
-      .filter((f) => f.endsWith(".tgz") || f.endsWith(".vsix"))
+      .filter((f) => f.endsWith(".tgz") || f.endsWith(".vsix") || f.endsWith(".zip"))
       .sort()
       .map((file) => {
         const bytes = readFileSync(join(RELEASE_DIR, file));

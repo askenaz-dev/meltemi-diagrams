@@ -226,6 +226,7 @@ export function run(input: readonly string[], io: CliIo): number | Promise<numbe
       stderr: io.stderr,
       cwd: io.cwd,
       display: (path) => displayPath(io.cwd, path),
+      version: CLI_VERSION,
     });
   }
   if (command === "init") {

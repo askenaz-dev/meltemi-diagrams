@@ -5,13 +5,19 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { canPromote } from "./automatic-release.mjs";
 
+/** The portable Windows runtime's asset (scripts/windows-runtime.mjs names it too). */
+export const WINDOWS_RUNTIME_ASSET = "meltemi-diagrams-runtime-Windows.zip";
+
 export function githubAssets(directory, plan) {
-  return ["manifest.json", "provenance.json", `meltemi-diagrams-${plan.version}.vsix`].map(
-    (name) => {
-      const bytes = readFileSync(join(directory, name));
-      return { name, bytes, digest: `sha256:${createHash("sha256").update(bytes).digest("hex")}` };
-    },
-  );
+  return [
+    "manifest.json",
+    "provenance.json",
+    `meltemi-diagrams-${plan.version}.vsix`,
+    ...(plan.windowsRuntime === 1 ? [WINDOWS_RUNTIME_ASSET] : []),
+  ].map((name) => {
+    const bytes = readFileSync(join(directory, name));
+    return { name, bytes, digest: `sha256:${createHash("sha256").update(bytes).digest("hex")}` };
+  });
 }
 
 export function verifyGithubAssets(release, plan, assets) {
@@ -100,7 +106,8 @@ export async function releaseApi(method, path, body) {
       "X-GitHub-Api-Version": "2022-11-28",
     },
     body: body === undefined ? undefined : method === "UPLOAD" ? body : JSON.stringify(body),
-    signal: AbortSignal.timeout(60000),
+    // The Windows runtime is about 100 MB; other requests are small.
+    signal: AbortSignal.timeout(method === "UPLOAD" ? 600000 : 60000),
   });
   if (
     response.status === 404 &&

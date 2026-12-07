@@ -6,7 +6,12 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { packageSource } from "./package-source.mjs";
 import { checkedNpmPackages, preflightNpm } from "./publish-npm.mjs";
-import { githubAssets, releaseApi, verifyGithubAssets } from "./publish-github.mjs";
+import {
+  WINDOWS_RUNTIME_ASSET,
+  githubAssets,
+  releaseApi,
+  verifyGithubAssets,
+} from "./publish-github.mjs";
 
 export function safeArtifactNames(names) {
   if (
@@ -31,6 +36,8 @@ export function validateArtifact(directory, expected, unpack) {
   }
   if (plan.packageSourceMetadata !== expected.packageSourceMetadata)
     throw new Error("Artifact package source capability differs.");
+  if (plan.windowsRuntime !== expected.windowsRuntime)
+    throw new Error("Artifact Windows runtime capability differs.");
   const manifest = json("manifest.json");
   if (manifest.version !== expected.version || !Array.isArray(manifest.files))
     throw new Error("Artifact manifest version or file list is invalid.");
@@ -44,14 +51,21 @@ export function validateArtifact(directory, expected, unpack) {
   const listed = manifest.files.map((file) => file.file);
   safeArtifactNames(listed);
   const vsix = `meltemi-diagrams-${expected.version}.vsix`;
+  // A source with the portable Windows runtime adds its ZIP; an earlier one has none.
+  const runtime = expected.windowsRuntime === 1;
   if (
-    listed.length !== 21 ||
+    listed.length !== (runtime ? 22 : 21) ||
     !listed.includes(vsix) ||
+    listed.includes(WINDOWS_RUNTIME_ASSET) !== runtime ||
     listed.filter(
       (name) => name.endsWith(`-${expected.version}.tgz`) && name.startsWith("meltemi-diagrams-"),
     ).length !== 20
   )
-    throw new Error("Artifact manifest must name twenty packages and the versioned VSIX.");
+    throw new Error(
+      runtime
+        ? "Artifact manifest must name twenty packages, the versioned VSIX and the Windows runtime."
+        : "Artifact manifest must name twenty packages and the versioned VSIX.",
+    );
   const expectedNames = [
     ...listed,
     "manifest.json",

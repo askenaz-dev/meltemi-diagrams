@@ -1,7 +1,8 @@
 name: CI
 
 # Every push to main and every pull request: the types, the style, the licences, the unit tests,
-# the build and the corpus on Linux and Windows; the browser suites (the playground, the player,
+# the build and the corpus on Linux and Windows, and the portable Windows runtime run on Windows
+# with Node 24; the browser suites (the playground, the player,
 # the catalog and the canvas), the cloud service against `wrangler dev`, and Linux amd64 Compose
 # startup/shared editing, restart/restore and offline rendering/plugin bundles. Nothing
 # here deploys, publishes or reads a secret. `pnpm vscode:test`, which downloads VS Code, stays a
@@ -45,6 +46,10 @@ jobs:
       - run: pnpm licenses:inventory --check
       - run: pnpm test
       - run: pnpm build
+      # The portable Windows runtime every release publishes, assembled and run on Windows.
+      - name: The portable Windows runtime
+        if: matrix.os == 'windows-latest' && matrix.node == 24
+        run: pnpm runtime:windows
       - run: pnpm mdg validate corpus/valid
       - run: pnpm mdg validate corpus/projects/valid/commerce
       - run: pnpm mdg format --check examples skills corpus/projects/valid

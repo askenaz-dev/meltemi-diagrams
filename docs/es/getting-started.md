@@ -38,6 +38,19 @@ meltemi-diagrams doctor
 Comprueba Node, el navegador, FFmpeg, la skill de los agentes y la sesión, y dice qué instalar para
 cada cosa que falta, sin cambiar nada ([línea de comandos](cli.md#comprobar-la-máquina-doctor)).
 
+En Windows sin Node, cada release trae además un runtime portátil: descarga
+`meltemi-diagrams-runtime-Windows.zip` de la
+[última release](https://github.com/askenaz-dev/meltemi-diagrams/releases/latest), extráelo en una
+carpeta y ejecuta la línea de comandos con el Node que lleva:
+
+```powershell
+.\node.exe node_modules\@meltemi\diagrams-cli\dist\bin.js --version
+```
+
+Su `runtime.json` nombra ese Node y la línea de comandos, con sus versiones, el origen de la
+release y cada paquete que lleva; Meltemi Forge incluye esta carpeta. El manifiesto de la release
+da el SHA-256 del archivo.
+
 El editor es la extensión **Meltemi Diagrams** para Visual Studio Code 1.95 o posterior, desde
 Visual Studio Marketplace u Open VSX, o desde un archivo `.vsix`:
 

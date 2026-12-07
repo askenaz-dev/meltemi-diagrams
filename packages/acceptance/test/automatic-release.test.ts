@@ -8,8 +8,14 @@ import { REPO_ROOT } from "../src/corpus.js";
 
 const scripts = (name: string) =>
   import(/* @vite-ignore */ pathToFileURL(join(REPO_ROOT, "scripts", name)).href);
-const { planRelease, reserveRelease, canPromote, semver, sourceHasPackageMetadata } =
-  await scripts("automatic-release.mjs");
+const {
+  planRelease,
+  reserveRelease,
+  canPromote,
+  semver,
+  sourceHasPackageMetadata,
+  sourceHasWindowsRuntime,
+} = await scripts("automatic-release.mjs");
 const { stampPackageSource } = await scripts("package-source.mjs");
 const { validateCiRun, requestedRun } = await scripts("ci-run.mjs");
 const { registryVersion, publicationEnvironment } = await scripts("publish-npm.mjs");
@@ -217,6 +223,14 @@ describe("publication safeguards", () => {
     const after = f.commit("source metadata");
     expect(sourceHasPackageMetadata(f.repo, before)).toBe(false);
     expect(sourceHasPackageMetadata(f.repo, after)).toBe(true);
+  });
+  it("knows a source holds the portable Windows runtime by scripts/windows-runtime.mjs", () => {
+    const f = fixture();
+    const before = f.commit("release without the runtime");
+    f.write("scripts/windows-runtime.mjs", "// the portable Windows runtime\n");
+    const after = f.commit("the runtime");
+    expect(sourceHasWindowsRuntime(f.repo, before)).toBe(false);
+    expect(sourceHasWindowsRuntime(f.repo, after)).toBe(true);
   });
   it("only treats a registry E404 as absent, not a timeout or denied authentication", () => {
     expect(registryVersion("pkg@1.0.0", () => '"1.0.0"')).toBe("1.0.0");

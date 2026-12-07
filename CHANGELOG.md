@@ -19,8 +19,20 @@ Every package of Meltemi Diagrams, the CLI and the VS Code extension share one v
 - The MCP preview draws monospace text, tags included, in Cascadia Mono: resvg takes only the first
   family of a list, and the themes' monospace stack starts with `ui-monospace`.
 
+### Agents' skill
+
+- `skill install` leaves a mark in each copy, `.meltemi-skill.json`, with the version and a
+  fingerprint of the files it wrote. `skill update [folder]` replaces the copies whose files still
+  match their mark and that are older than the command line, names a copy that was changed and
+  leaves it, never replaces a newer one, and with `--check` and `--json` reports without writing.
+  `doctor` points to it for an older copy.
+
 ### Delivery
 
+- Every release has a portable Windows runtime, `meltemi-diagrams-runtime-Windows.zip`: Node 24's
+  `node.exe` and the command line with its dependencies, assembled from the published tarballs, with
+  a `runtime.json` that names them, the source and every package. A Windows job runs it before the
+  GitHub release publishes it, and every pull request runs it on Windows (`pnpm runtime:windows`).
 - The installed-package release check verifies the complete folder MCP tool catalogue and
   inspects a compiled story timeline before previewing it. FFmpeg setup uses bounded retries
   and timeouts and avoids the degraded hosted-runner mirror, matching CI.
