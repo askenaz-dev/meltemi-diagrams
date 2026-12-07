@@ -167,7 +167,8 @@ afterEach(() => {
   }
 });
 
-function fixture() {
+function fixture(options: { runtime?: boolean; plan?: typeof plan & { windowsRuntime?: 1 } } = {}) {
+  const plan_ = options.plan ?? plan;
   const directory = mkdtempSync(join(tmpdir(), "meltemi-recovery-test-"));
   roots.push(directory);
   const json = (file: string, value: unknown) =>
@@ -188,16 +189,22 @@ function fixture() {
       sha256: createHash("sha256").update(bytes).digest("hex"),
     });
   }
-  const file = `meltemi-diagrams-${plan.version}.vsix`;
-  const bytes = Buffer.from("original VSIX");
-  writeFileSync(join(directory, file), bytes);
-  files.push({
-    file,
-    bytes: bytes.length,
-    sha256: createHash("sha256").update(bytes).digest("hex"),
-  });
+  const extra: [string, Buffer][] = [
+    [`meltemi-diagrams-${plan.version}.vsix`, Buffer.from("original VSIX")],
+    ...(options.runtime
+      ? [["meltemi-diagrams-runtime-Windows.zip", Buffer.from("runtime ZIP")] as [string, Buffer]]
+      : []),
+  ];
+  for (const [file, bytes] of extra) {
+    writeFileSync(join(directory, file), bytes);
+    files.push({
+      file,
+      bytes: bytes.length,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+    });
+  }
   json("manifest.json", { version: plan.version, source, files });
-  json("delivery-plan.json", { ...plan, latest: true });
+  json("delivery-plan.json", { ...plan_, latest: true });
   json("provenance.json", { ...source, version: plan.version, ciRun: plan.ciRun });
   writeFileSync(join(directory, "notes.md"), "Original notes\n");
   return { directory, json, files, unpack: (path: string) => readFileSync(path, "utf8") };
@@ -232,6 +239,32 @@ describe("publication preflight", () => {
     const h = fixture();
     writeFileSync(join(h.directory, "extra"), "unexpected");
     expect(() => validateArtifact(h.directory, plan, h.unpack)).toThrow(/files differ/);
+  });
+  it("publishes a source's Windows runtime as the fourth GitHub asset", () => {
+    const runtimePlan = { ...plan, windowsRuntime: 1 as const };
+    const f = fixture({ runtime: true, plan: runtimePlan });
+    const checked = validateArtifact(f.directory, runtimePlan, f.unpack);
+    expect(checked.assets.map((asset: { name: string }) => asset.name)).toEqual([
+      "manifest.json",
+      "provenance.json",
+      `meltemi-diagrams-${plan.version}.vsix`,
+      "meltemi-diagrams-runtime-Windows.zip",
+    ]);
+  });
+  it("requires the runtime of a source that has it, and refuses one in an earlier artifact", () => {
+    const runtimePlan = { ...plan, windowsRuntime: 1 as const };
+    const missing = fixture({ plan: runtimePlan });
+    expect(() => validateArtifact(missing.directory, runtimePlan, missing.unpack)).toThrow(
+      /twenty packages, the versioned VSIX and the Windows runtime/,
+    );
+    const earlier = fixture({ runtime: true });
+    expect(() => validateArtifact(earlier.directory, plan, earlier.unpack)).toThrow(
+      /twenty packages and the versioned VSIX\./,
+    );
+    const mismatch = fixture({ runtime: true });
+    expect(() => validateArtifact(mismatch.directory, runtimePlan, mismatch.unpack)).toThrow(
+      /Windows runtime capability differs/,
+    );
   });
   it("keeps fresh delivery independent from npm and GitHub outages", async () => {
     const f = fixture();

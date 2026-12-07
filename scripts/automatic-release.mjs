@@ -123,6 +123,11 @@ export function sourceHasPackageMetadata(cwd, sha) {
   return git(cwd, "ls-tree", "--name-only", sha, "scripts/package-source.mjs") !== "";
 }
 
+/** A source whose release check assembles the portable Windows runtime (its fourth asset). */
+export function sourceHasWindowsRuntime(cwd, sha) {
+  return git(cwd, "ls-tree", "--name-only", sha, "scripts/windows-runtime.mjs") !== "";
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   try {
     if (process.argv[2] === "metadata") {
@@ -168,6 +173,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
         plan.packageSourceMetadata = 1;
         stampPackageSource(cwd, plan);
       }
+      if (sourceHasWindowsRuntime(cwd, plan.sha)) plan.windowsRuntime = 1;
       const range = plan.previous ? `${plan.previous}..${plan.sha}` : plan.sha;
       const changes = git(
         cwd,
@@ -185,6 +191,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
         tag: plan.tag,
         latest: plan.latest,
         source_date_epoch: epoch,
+        windows_runtime: plan.windowsRuntime === 1 ? "true" : "false",
         artifact: `release-${plan.sha}-${plan.version}-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`,
       });
       console.log(`${plan.tag}: ${plan.sha}${plan.existing ? " (recovery)" : ""}`);

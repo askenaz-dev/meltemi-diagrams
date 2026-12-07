@@ -26,7 +26,7 @@ trailers.
 
 - [x] 3.1 The release check assembles the runtime from its tarballs, runs it on Windows and lists
   it in the manifest.
-- [ ] 3.2 `windowsRuntime` in the plan for a source with `scripts/windows-runtime.mjs`; the preflight's
+- [x] 3.2 `windowsRuntime` in the plan for a source with `scripts/windows-runtime.mjs`; the preflight's
   twenty-two files and the fourth GitHub asset; twenty-one and three without it. Tests in
   `automatic-release`, `publication` and `recovery`.
 - [ ] 3.3 `release.yml`: the `windows-runtime` job between `check` and `github`, in the summary;
