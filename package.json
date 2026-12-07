@@ -45,6 +45,7 @@
     "demo": "pnpm playground:build && tsx --conditions=@meltemi/diagrams-source packages/acceptance/src/demo.ts",
     "conformance": "tsx --conditions=@meltemi/diagrams-source packages/acceptance/src/conformance.ts",
     "release:check": "tsx --conditions=@meltemi/diagrams-source packages/acceptance/src/release-check.ts",
+    "runtime:windows": "tsx --conditions=@meltemi/diagrams-source packages/acceptance/src/windows-runtime.ts",
     "cloud:dev": "pnpm playground:build && pnpm --filter @meltemi/diagrams-cloud run dev",
     "cloud:migrate": "pnpm --filter @meltemi/diagrams-cloud run migrate",
     "cloud:test": "vitest run packages/cloud",

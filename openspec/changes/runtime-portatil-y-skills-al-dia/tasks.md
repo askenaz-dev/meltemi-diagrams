@@ -18,7 +18,7 @@ trailers.
   `manifest.json` and `runtime.json`; the run on Windows (`--version`, purchase project, SVG and
   PNG, skill, MCP `initialize`). Tests in `windows-runtime.test.ts`: round trip, determinism, a
   tampered archive, an escaping entry, the guards, a changed `bin.js`, a manifest without the runtime.
-- [ ] 2.2 `pnpm runtime:windows`: pack into a scratch folder, install hoisted for `win32`/`x64`
+- [x] 2.2 `pnpm runtime:windows`: pack into a scratch folder, install hoisted for `win32`/`x64`
   without scripts, assemble, check and run; the release check's pnpm helpers move to
   `workspace.ts`. Run it on this Windows machine.
 
