@@ -51,11 +51,18 @@ trailers.
 ## 6. Verification
 
 - [x] 6.1 `pnpm typecheck`, `pnpm lint`, `pnpm licenses:inventory --check`, `pnpm test`.
-- [ ] 6.2 `pnpm release:check` on this Windows machine: every step, the runtime run included.
-- [ ] 6.3 The pull request, with every CI check green.
+- [x] 6.2 `pnpm release:check` on this Windows machine: every step, the runtime run included.
+  Every step passed, the runtime 102.3 MB, 19,176 files and 59 packages, and the manifest listed
+  22 files.
+- [x] 6.3 The pull request, with every CI check green. #45, run 47858863027, seven of seven at
+  head 5f5a917.
 
 ## 7. After merge (with the owner's yes)
 
-- [ ] 7.1 The first automatic release publishes the runtime: four GitHub assets with the
-  manifest's digests, and `windows-runtime` green.
-- [ ] 7.2 Archive the change.
+- [x] 7.1 The first automatic release publishes the runtime: four GitHub assets with the
+  manifest's digests, and `windows-runtime` green. #45 merged as 5a1636f. On main, CI run
+  47867905185 failed only in a Windows Node 22 test this change does not touch, which passed when
+  that one job was re-run. Release 47884223599 then published v1.11.51 with every job green,
+  `windows-runtime` included. The GitHub ZIP's 107,225,387 bytes and SHA-256 match the manifest,
+  and the public download also ran on Windows.
+- [x] 7.2 Archive the change.
