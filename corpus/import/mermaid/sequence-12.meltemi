@@ -1,0 +1,22 @@
+language "0.2"
+
+// Imported from sequence-12.mmd (mermaid) by meltemi-diagrams.
+
+diagram sequence_12: sequence {
+  autonumber
+
+  boundary API "Public API"
+  database DB "Orders"
+  actor Alice
+
+  Alice -> API: "Place order" as m1
+  API -> DB: "Write"
+  DB --> API: "Written"
+  Alice -> API: "Accepted"
+  Alice -> DB: "Lost" as m2
+  API -> DB: "Sync" as m3
+
+  style m1 { arrowhead circle }
+  style m2 { arrowhead cross }
+  style m3 { arrowtail circle; arrowhead circle }
+}

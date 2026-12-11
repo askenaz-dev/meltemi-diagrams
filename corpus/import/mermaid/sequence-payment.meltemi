@@ -48,17 +48,21 @@ diagram card_payment: sequence {
     Web -> Api: "Coupon"
   }
   break break1 "fraud" {
-    Api -> Web: "Blocked"
+    Api -> Web: "Blocked" as m1
   }
   region region1 {
-    Web -> Api: "Poll"
-    Api --> Web: "Status"
+    Web -> Api: "Poll" as m2
+    Api --> Web: "Status" as m3
   }
   create Courier
   Api -> Courier: "Ship"
-  Courier --> Api: "Delivered"
+  Courier --> Api: "Delivered" as m4
   destroy Courier
   Web <-> Api: "Sync"
 
+  style m1 { arrowhead cross }
+  style m2 { arrowhead none }
+  style m3 { arrowhead none }
   style region1 { fill "rgb(240, 240, 255)" }
+  style m4 { arrowhead cross }
 }

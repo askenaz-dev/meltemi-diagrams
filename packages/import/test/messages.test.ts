@@ -78,7 +78,7 @@ describe("the import catalog", () => {
     expect(en.gantt.axisDirective(["%L", "%Z"])).toBe(
       "`%L` and `%Z` have no equivalent in an axis format and are dropped.",
     );
-    expect(en.mermaid.supportedHint).toContain("block-beta and gantt.");
+    expect(en.mermaid.supportedHint).toContain("agentflow and usecase-beta.");
   });
 
   it("counts and names shapes in Spanish", () => {
@@ -114,7 +114,7 @@ describe("the import catalog", () => {
     );
     expect(es.gantt.markerStatus).toContain("marca");
     expect(es.gantt.milestoneDuration).toContain("hito");
-    expect(es.mermaid.supportedHint).toContain("`block-beta` y `gantt`.");
+    expect(es.mermaid.supportedHint).toContain("`agentflow` y `usecase-beta`.");
   });
 });
 

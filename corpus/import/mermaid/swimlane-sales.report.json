@@ -1,0 +1,27 @@
+{
+  "status": "complete",
+  "format": "mermaid",
+  "diagrams": [
+    {
+      "id": "swimlane_sales",
+      "type": "flow",
+      "model": null,
+      "kind": "swimlane-beta",
+      "lines": [
+        1,
+        13
+      ]
+    }
+  ],
+  "findings": [
+    "1:1 info import.approximated [swimlane.lanes approximated] Swimlanes are drawn as groups, not as bands across the sheet."
+  ],
+  "coverage": [
+    {
+      "diagram": "swimlane_sales",
+      "mapped": 13,
+      "approximated": 1,
+      "dropped": 0
+    }
+  ]
+}

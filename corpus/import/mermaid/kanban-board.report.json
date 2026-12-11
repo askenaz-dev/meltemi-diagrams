@@ -1,0 +1,32 @@
+{
+  "status": "complete",
+  "format": "mermaid",
+  "diagrams": [
+    {
+      "id": "kanban_board",
+      "type": "free",
+      "model": null,
+      "kind": "kanban",
+      "lines": [
+        1,
+        23
+      ]
+    }
+  ],
+  "findings": [
+    "13:1 info import.approximated [kanban.details approximated] The ticket, the assignee and the priority are kept in the sticky's description; the ticket's link is its address.",
+    "15:1 info import.approximated [kanban.details approximated] The ticket, the assignee and the priority are kept in the sticky's description; the ticket's link is its address.",
+    "16:1 info import.approximated [kanban.details approximated] The ticket, the assignee and the priority are kept in the sticky's description; the ticket's link is its address.",
+    "19:1 info import.approximated [kanban.details approximated] The ticket, the assignee and the priority are kept in the sticky's description; the ticket's link is its address.",
+    "20:1 info import.approximated [kanban.details approximated] The ticket, the assignee and the priority are kept in the sticky's description; the ticket's link is its address.",
+    "22:1 info import.renamed-id [id] `id3` names an earlier item too; this one is written as `id3_2`."
+  ],
+  "coverage": [
+    {
+      "diagram": "kanban_board",
+      "mapped": 18,
+      "approximated": 5,
+      "dropped": 0
+    }
+  ]
+}

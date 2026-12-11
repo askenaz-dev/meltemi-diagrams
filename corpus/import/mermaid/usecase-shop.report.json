@@ -1,0 +1,25 @@
+{
+  "status": "complete",
+  "format": "mermaid",
+  "diagrams": [
+    {
+      "id": "usecase_shop",
+      "type": "flow",
+      "model": null,
+      "kind": "usecase-beta",
+      "lines": [
+        1,
+        16
+      ]
+    }
+  ],
+  "findings": [],
+  "coverage": [
+    {
+      "diagram": "usecase_shop",
+      "mapped": 13,
+      "approximated": 0,
+      "dropped": 0
+    }
+  ]
+}

@@ -6,12 +6,15 @@ import type { FrontContext, FrontOutcome } from "../front.js";
 import { messages } from "../messages/index.js";
 import type { Reporter, SourceLine } from "../report.js";
 import type { Sheet } from "../writer.js";
+import { AgentflowReader } from "./agentflow.js";
 import { ArchitectureReader } from "./architecture.js";
 import { BlockReader } from "./block.js";
 import { splitStatements, yamlScalar, type Statement } from "./common.js";
 import { FlowchartReader } from "./flowchart.js";
 import { GanttReader, ganttConfigValue, ganttStatements, type GanttFront } from "./gantt.js";
+import { KanbanReader } from "./kanban.js";
 import { SequenceReader } from "./sequence.js";
+import { UseCaseReader } from "./usecase.js";
 
 const C4_LEVELS: Readonly<Record<string, C4Level>> = {
   C4Context: "context",
@@ -25,6 +28,25 @@ interface FrontMatter {
   title: string | undefined;
   /** The settings of a gantt chart: `displayMode`, and `config.gantt`. */
   gantt: { displayMode?: string; topAxis?: boolean };
+  /** `config.look: handDrawn`, kept for a built-in sketch theme. */
+  handDrawn?: boolean;
+  /** `config.theme: dark`, kept for a built-in dark theme. */
+  dark?: boolean;
+  /** `config.flowchart.stepDuration`, in seconds. */
+  stepDuration?: number;
+  /** `config.kanban.ticketBaseUrl`, a web address with `#TICKET#`. */
+  ticketBaseUrl?: string;
+}
+
+/** The type a diagram keyword is read as, when it is one the importer reads. */
+const typeOf = (keyword: string): string | undefined => MERMAID_SUPPORTED[keyword];
+
+/** The built-in theme a source's look and theme ask for, if any. */
+function themeOf(front: Pick<FrontMatter, "handDrawn" | "dark">): string | undefined {
+  if (front.handDrawn && front.dark) return "sketch.dark";
+  if (front.handDrawn) return "sketch.light";
+  if (front.dark) return "technical.dark";
+  return undefined;
 }
 
 /** The first word of a diagram's lines, after comments. */
@@ -36,20 +58,34 @@ function keywordOf(lines: readonly SourceLine[]): string {
   return line ? (/^[A-Za-z][A-Za-z0-9-]*/.exec(line.text.trim())?.[0] ?? "") : "";
 }
 
+/** The sections of `config` a type reads, besides `look` and `theme`. */
+const CONFIG_SECTIONS: Readonly<Record<string, string>> = {
+  gantt: "gantt",
+  flowchart: "flowchart",
+  swimlane: "flowchart",
+  agentflow: "flowchart",
+  kanban: "kanban",
+};
+
 /**
- * Reads the `config:` block of a gantt chart's front matter from the line after it. The settings
- * of `config.gantt` that Meltemi has are kept; every other option is reported, a section of
- * options other than `gantt` once. Returns the index of the first line after the block.
+ * Reads the `config:` block of the front matter from the line after it. What the importer has a
+ * counterpart for is kept: a gantt chart's `config.gantt` settings; elsewhere `look`, `theme`,
+ * `flowchart.stepDuration` and `kanban.ticketBaseUrl`, by the diagram's type. Every other option is
+ * reported, a section the type does not read once. Returns the index of the first line after it.
  */
-function readGanttConfig(
+function readConfig(
   r: Reporter,
   lines: readonly SourceLine[],
   from: number,
-  into: FrontMatter["gantt"],
+  into: FrontMatter,
+  type: string | undefined,
 ): number {
   const stack: { indent: number; key: string }[] = [];
   /** The indentation of a section that is reported as a whole, whose lines are skipped. */
   let skipping: number | null = null;
+  const section = type === undefined ? undefined : CONFIG_SECTIONS[type];
+  // Gantt charts and C4 views keep their own reading of `config`; the others take a theme.
+  const themed = type !== undefined && type !== "gantt" && type !== "c4";
   let k = from;
   for (; k < lines.length; k++) {
     const line = lines[k]!;
@@ -70,23 +106,52 @@ function readGanttConfig(
     const value = yamlScalar(m[2]!.replace(/\s+#.*$/, ""));
     if (value === "") {
       stack.push({ indent, key: m[1]! });
-      if (stack.length === 1 && m[1] !== "gantt") {
+      if (stack.length === 1 && m[1] !== section) {
         r.dropped("mermaid.config", line.span, messages().mermaid.configKey(path));
         skipping = indent;
       }
       continue;
     }
-    const setting = ganttConfigValue(path, value);
-    if (setting) {
-      Object.assign(into, setting);
-      r.mapped(path === "gantt.topAxis" ? "gantt.topAxis" : "gantt.displayMode");
-    } else r.dropped("mermaid.config", line.span, messages().mermaid.configKey(path));
+    if (type === "gantt") {
+      const setting = ganttConfigValue(path, value);
+      if (setting) {
+        Object.assign(into.gantt, setting);
+        r.mapped(path === "gantt.topAxis" ? "gantt.topAxis" : "gantt.displayMode");
+        continue;
+      }
+    } else if (themed && path === "look" && value === "handDrawn") {
+      into.handDrawn = true;
+      r.mapped("mermaid.config.look");
+      continue;
+    } else if (themed && path === "theme" && value === "dark") {
+      into.dark = true;
+      r.mapped("mermaid.config.theme");
+      continue;
+    } else if (section === "flowchart" && path === "flowchart.stepDuration") {
+      const seconds = Number(value);
+      if (Number.isFinite(seconds) && seconds >= 0.1 && seconds <= 60) {
+        into.stepDuration = seconds;
+        r.mapped("flowchart.stepDuration");
+        continue;
+      }
+    } else if (section === "kanban" && path === "kanban.ticketBaseUrl") {
+      if (/^https?:\/\//i.test(value)) {
+        into.ticketBaseUrl = value;
+        r.mapped("kanban.ticketBaseUrl");
+        continue;
+      }
+    }
+    r.dropped("mermaid.config", line.span, messages().mermaid.configKey(path));
   }
   return k;
 }
 
-/** Reads the lines between the `---` of the front matter: the title, and a gantt chart's settings. */
-function readFrontMatter(r: Reporter, lines: readonly SourceLine[], gantt: boolean): FrontMatter {
+/** Reads the lines between the `---` of the front matter, for a diagram of `type`. */
+function readFrontMatter(
+  r: Reporter,
+  lines: readonly SourceLine[],
+  type: string | undefined,
+): FrontMatter {
   const out: FrontMatter = { title: undefined, gantt: {} };
   let inConfig = false;
   for (let k = 0; k < lines.length; k++) {
@@ -98,10 +163,9 @@ function readFrontMatter(r: Reporter, lines: readonly SourceLine[], gantt: boole
         out.title = yamlScalar(top[2]!);
         r.mapped("mermaid.frontmatter.title");
       } else if (top[1] === "config") {
-        // A gantt chart reads the options of its own block; elsewhere the block is dropped whole.
-        if (gantt && top[2]!.trim() === "") k = readGanttConfig(r, lines, k + 1, out.gantt) - 1;
+        if (top[2]!.trim() === "") k = readConfig(r, lines, k + 1, out, type) - 1;
         else r.dropped("mermaid.config", line.span, messages().mermaid.config);
-      } else if (gantt && top[1] === "displayMode") {
+      } else if (type === "gantt" && top[1] === "displayMode") {
         out.gantt.displayMode = yamlScalar(top[2]!);
         r.mapped("gantt.displayMode");
       } else {
@@ -134,20 +198,17 @@ export function importMermaid(
   while (i < lines.length && lines[i]!.text.trim() === "") i++;
   let title: string | undefined;
   let gantt: GanttFront = {};
+  let front: FrontMatter = { title: undefined, gantt: {} };
   if (lines[i]?.text.trim() === "---") {
     const open = lines[i]!;
     let j = i + 1;
     while (j < lines.length && lines[j]!.text.trim() !== "---") j++;
     if (j >= lines.length) {
-      readFrontMatter(r, lines.slice(i + 1), false);
+      readFrontMatter(r, lines.slice(i + 1), undefined);
       r.syntax("mermaid.frontmatter", open.span, messages().mermaid.frontMatterNotClosed);
       return { failed: true, key };
     }
-    const front = readFrontMatter(
-      r,
-      lines.slice(i + 1, j),
-      keywordOf(lines.slice(j + 1)) === "gantt",
-    );
+    front = readFrontMatter(r, lines.slice(i + 1, j), typeOf(keywordOf(lines.slice(j + 1))));
     title = front.title;
     gantt = front.gantt;
     i = j + 1;
@@ -206,9 +267,40 @@ export function importMermaid(
   let repair: ((diagram: FlowDiagram) => boolean) | undefined;
   let name = "";
   switch (type) {
-    case "flowchart": {
-      const reader = new FlowchartReader(ctx, key);
+    case "flowchart":
+    case "swimlane": {
+      const reader = new FlowchartReader(ctx, key, {
+        ...(type === "swimlane" ? { swimlane: true } : {}),
+        ...(front.stepDuration !== undefined ? { stepDuration: front.stepDuration } : {}),
+      });
       reader.header(header);
+      const { statements, trailing } = splitStatements(rest);
+      for (const st of statements) reader.statement(st);
+      sheet = reader.finish();
+      sheet.trailing.push(...trailing);
+      break;
+    }
+    case "agentflow": {
+      const reader = new AgentflowReader(ctx, key, {
+        ...(front.stepDuration !== undefined ? { stepDuration: front.stepDuration } : {}),
+      });
+      reader.header(header);
+      const { statements, trailing } = splitStatements(rest);
+      for (const st of statements) reader.statement(st);
+      sheet = reader.finish();
+      sheet.trailing.push(...trailing);
+      break;
+    }
+    case "kanban": {
+      const reader = new KanbanReader(ctx, key, {
+        ...(front.ticketBaseUrl !== undefined ? { ticketBaseUrl: front.ticketBaseUrl } : {}),
+      });
+      for (const line of rest) reader.line(line);
+      sheet = reader.finish();
+      break;
+    }
+    case "usecase": {
+      const reader = new UseCaseReader(ctx, key);
       const { statements, trailing } = splitStatements(rest);
       for (const st of statements) reader.statement(st);
       sheet = reader.finish();
@@ -280,6 +372,13 @@ export function importMermaid(
     }
   }
   if (title !== undefined && sheet.type !== "c4") sheet.title ??= title;
+  const theme = themeOf(front);
+  if (
+    theme !== undefined &&
+    (sheet.type === "flow" || sheet.type === "free" || sheet.type === "sequence")
+  ) {
+    sheet.theme = theme;
+  }
   sheet.comments.unshift(...comments);
   return {
     sheet,

@@ -1,0 +1,15 @@
+usecase-beta
+  direction LR
+  actor User
+  actor Admin("Administrator")
+  actor biz("Business")
+  systemBoundary Shop["Shop"]
+    UC1("Browse catalogue")
+    UC2("Check out")
+    Manage_stock("Manage stock")
+  end
+  User --> UC1
+  User --> UC2
+  Admin --> Manage_stock
+  Admin --|> User
+  note for UC2 "Needs a signed-in customer"

@@ -29,6 +29,11 @@ export const MERMAID_SUPPORTED: Readonly<Record<string, string>> = {
   "block-beta": "block",
   block: "block",
   gantt: "gantt",
+  kanban: "kanban",
+  "swimlane-beta": "swimlane",
+  agentflow: "agentflow",
+  "agentflow-beta": "agentflow",
+  "usecase-beta": "usecase",
 };
 
 /** Mermaid diagram keywords that are recognised but not imported. */
@@ -51,13 +56,22 @@ export const MERMAID_UNSUPPORTED: readonly string[] = [
   "xychart",
   "packet-beta",
   "packet",
-  "kanban",
   "radar-beta",
   "treemap-beta",
   "treemap",
   "C4Deployment",
   "zenuml",
   "info",
+  "venn-beta",
+  "ishikawa-beta",
+  "wardley-beta",
+  "cynefin-beta",
+  "treeView-beta",
+  "eventmodeling",
+  "railroad-beta",
+  "railroad-ebnf-beta",
+  "railroad-abnf-beta",
+  "railroad-peg-beta",
 ];
 
 /** The extension of a file name, lower case and without the dot. */

@@ -56,8 +56,17 @@ export class ArchitectureReader {
     return this.ctx.reporter;
   }
 
+  /** `align row|column a b …` directives, checked once every item is declared. */
+  private readonly aligns: { kind: "row" | "column"; members: string[]; span: Span }[] = [];
+
   statement(st: Statement): void {
     const t = st.text;
+    const align = /^align\s+(row|column)\b\s*(.*)$/.exec(t);
+    if (align) {
+      const members = align[2]!.split(/[\s,]+/).filter((m) => m !== "");
+      this.aligns.push({ kind: align[1] as "row" | "column", members, span: st.span });
+      return;
+    }
     const decl =
       /^(group|service)\s+([\p{L}\p{N}_-]+)\s*(?:\(([^)]*)\))?\s*(?:\[([^\]]*)\])?\s*(?:in\s+([\p{L}\p{N}_-]+))?\s*$/u.exec(
         t,
@@ -246,6 +255,27 @@ export class ArchitectureReader {
         this.reporter.mapped("architecture.edge.both");
       } else this.reporter.mapped("architecture.edge.arrow");
       this.reporter.mapped("architecture.edge.side");
+    }
+    for (const align of this.aligns) {
+      const unknown = align.members.find((m) => {
+        const item = this.items.get(m);
+        return !item || item.kind === "group";
+      });
+      if (align.members.length < 2 || unknown !== undefined) {
+        this.reporter.dropped(
+          "architecture.align",
+          align.span,
+          unknown !== undefined
+            ? messages().architecture.alignUnknown(unknown)
+            : messages().architecture.alignTooFew,
+        );
+        continue;
+      }
+      (this.sheet.constraints ??= []).push({
+        kind: align.kind,
+        members: align.members.map((m) => ids.id(m)),
+      });
+      this.reporter.mapped("architecture.align");
     }
     return this.sheet;
   }

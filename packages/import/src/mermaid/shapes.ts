@@ -96,6 +96,12 @@ export const MERMAID_SHAPES: Readonly<Record<string, { shape: string; approx?: b
   inv_trapezoid: { shape: "trapezoid", approx: true },
   document: { shape: "document" },
   triangle: { shape: "triangle" },
+  cloud: { shape: "cloud" },
+  person: { shape: "person" },
+  notch_pentagon: { shape: "pentagon", approx: true },
+  lined_document: { shape: "document", approx: true },
+  multi_document: { shape: "document", approx: true },
+  tagged_document: { shape: "document", approx: true },
 };
 
 /** Flowchart shapes that are kinds of their own; the others are `node`s with a `shape` style. */
@@ -173,4 +179,19 @@ export const NAMED_SHAPES: Readonly<Record<string, string>> = {
   "brace-l": "text",
   "brace-r": "text",
   braces: "text",
+  cloud: "cloud",
+  person: "person",
+  datastore: "datastore",
+  "data-store": "datastore",
+  "notch-pent": "notch_pentagon",
+  "loop-limit": "notch_pentagon",
+  "notched-pentagon": "notch_pentagon",
+  "lin-doc": "lined_document",
+  "lined-document": "lined_document",
+  docs: "multi_document",
+  documents: "multi_document",
+  "st-doc": "multi_document",
+  "stacked-document": "multi_document",
+  "tag-doc": "tagged_document",
+  "tagged-document": "tagged_document",
 };

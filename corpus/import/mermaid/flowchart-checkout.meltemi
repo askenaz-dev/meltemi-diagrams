@@ -9,7 +9,10 @@ diagram checkout: flow {
 
   class hot { fill "#f96"; stroke "#333"; width 4 }
 
-  node cart "Cart" { class hot }
+  node cart "Cart" {
+    url "https://example.com/cart"
+    class hot
+  }
   decision pay "Paid?"
   node retry "Retry"
   group backend "Back end" {

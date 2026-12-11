@@ -224,4 +224,67 @@ export const COVERAGE_ES: Readonly<Record<string, string>> = {
   "`milestone`, at the middle of its span": "`milestone`, en la mitad de su intervalo",
   "a marker without status": "una marca sin estado",
   '`url "…"` in the task\'s block': '`url "…"` en el bloque de la tarea',
+
+  // Mermaid 11.13 to 12.4 (`mermaid-12-import`): sequence diagrams.
+  "`a -> b as m1` with `arrowhead none`": "`a -> b as m1` con `arrowhead none`",
+  "`a --> b as m1` with `arrowhead none`": "`a --> b as m1` con `arrowhead none`",
+  "`a -> b as m1` with `arrowhead cross`": "`a -> b as m1` con `arrowhead cross`",
+  "`a --> b as m1` with `arrowhead cross`": "`a --> b as m1` con `arrowhead cross`",
+  "half arrows `A-|\\B`, `A-|/B`, `A-\\\\B`, `A-//B`, their reverse and dotted forms":
+    "medias flechas `A-|\\B`, `A-|/B`, `A-\\\\B`, `A-//B`, sus formas inversas y punteadas",
+  "`a -> b` or `a --> b`, right to left for a reverse arrow":
+    "`a -> b` o `a --> b`, de derecha a izquierda para una flecha inversa",
+  "central connections `A->>()B`, `A()->>B`": "conexiones centrales `A->>()B`, `A()->>B`",
+  "`arrowhead circle` or `arrowtail circle`": "`arrowhead circle` o `arrowtail circle`",
+  '`participant a "Label"`; `as` wins': '`participant a "Label"`; `as` prevalece',
+  "`autonumber start step`, decimal values": "`autonumber start step`, valores decimales",
+  "`autonumber` with the start's whole part": "`autonumber` con la parte entera del inicio",
+
+  // Mermaid 12.
+  "front matter `config.look: handDrawn`": "front matter `config.look: handDrawn`",
+  '`theme "sketch.light"`, or `sketch.dark` with `theme: dark`':
+    '`theme "sketch.light"`, o `sketch.dark` con `theme: dark`',
+  "front matter `config.theme: dark`": "front matter `config.theme: dark`",
+  "`icon`, with `shape icon` or the shape of the `form`":
+    "`icon`, con `shape icon` o la forma del `form`",
+  "`fa:fa-name` in a node's label, when the icon can be drawn":
+    "`fa:fa-name` en la etiqueta de un nodo, cuando el icono se puede dibujar",
+  "the node's `icon`": "el `icon` del nodo",
+  "`url` in the node's block": "`url` en el bloque del nodo",
+  "`click` with a callback or another address, `callback`, `call`":
+    "`click` con una función u otra dirección, `callback`, `call`",
+  "`animate e1 { effect trace; repeat 1 }`, delayed by the steps before it":
+    "`animate e1 { effect trace; repeat 1 }`, con el retraso de los pasos anteriores",
+  "front matter `config.flowchart.stepDuration`": "front matter `config.flowchart.stepDuration`",
+  "the duration of each step": "la duración de cada paso",
+  "`row a, b` or `column a, b` in `placement`": "`row a, b` o `column a, b` en `placement`",
+  "`preset board` and a `board` group with `layout row`; `layout auto`":
+    "`preset board` y un grupo `board` con `layout row`; `layout auto`",
+  "a column `id[Title]`, `[Title]` or `Title`": "una columna `id[Title]`, `[Title]` o `Title`",
+  "a group with `layout column`": "un grupo con `layout column`",
+  "a task indented under its column": "una tarea con sangría bajo su columna",
+  "the sticky's `description`, and `url` for the ticket":
+    "la `description` de la nota, y `url` para el ticket",
+  "front matter `config.kanban.ticketBaseUrl`": "front matter `config.kanban.ticketBaseUrl`",
+  "the address of each ticket": "la dirección de cada ticket",
+  "other task fields": "otros campos de una tarea",
+  "`swimlane-beta [direction]` and its `subgraph` lanes":
+    "`swimlane-beta [direction]` y sus carriles `subgraph`",
+  "a flow diagram whose lanes are groups": "un diagrama de flujo cuyos carriles son grupos",
+  '`flow id["Title"] … end`, nested': '`flow id["Title"] … end`, anidados',
+  "a group": "un grupo",
+  "nodes outside every group": "nodos fuera de todo grupo",
+  "`connector` lines": "líneas `connector`",
+  '`actor A`, `actor A("Name")`': '`actor A`, `actor A("Name")`',
+  '`id("text")`, `"text"`, an end that is not declared':
+    '`id("text")`, `"text"`, un extremo no declarado',
+  "`end` without a boundary": "`end` sin un límite",
+  '`note for x "text"`': '`note for x "text"`',
+  "`note`, joined by `---`": "`note`, unida con `---`",
+  "`-->`, `<--`, `--`, `--o`, `o--`, `--x`, `x--`, `--|>`, labels and `e1@`":
+    "`-->`, `<--`, `--`, `--o`, `o--`, `--x`, `x--`, `--|>`, etiquetas y `e1@`",
+  "relations with `arrowhead` or `arrowtail` at the marked end":
+    "relaciones con `arrowhead` o `arrowtail` en el extremo marcado",
+  "other relation fields": "otros campos de una relación",
+  "JSON tables": "tablas JSON",
 };

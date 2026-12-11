@@ -107,7 +107,7 @@ export const es: typeof en = {
     unsupported: (keyword) => `Los diagramas \`${keyword}\` de Mermaid no se importan.`,
     notADiagramType: (word) => `\`${word}\` no es un tipo de diagrama de Mermaid.`,
     supportedHint:
-      "Se admiten: `flowchart`, `graph`, `sequenceDiagram`, `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `architecture-beta`, `block-beta` y `gantt`.",
+      "Se admiten: `flowchart`, `graph`, `sequenceDiagram`, `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `architecture-beta`, `block-beta`, `gantt`, `kanban`, `swimlane-beta`, `agentflow` y `usecase-beta`.",
     c4Description: "Las vistas C4 no tienen descripción; `accDescr` no se importa.",
     labelHtml: "El formato HTML de una etiqueta se conserva como texto sin formato.",
     labelMarkdown: "El énfasis de Markdown de una etiqueta se conserva como texto sin formato.",
@@ -134,24 +134,55 @@ export const es: typeof en = {
     undefinedClass: (name) => `La clase \`${name}\` no está definida con \`classDef\`.`,
     noLink: (index) => `No hay ningún enlace número ${index}.`,
     storedData: "La forma de datos almacenados se dibuja como un almacén de datos.",
+    datastore: "La forma de almacén de datos se dibuja como un almacén de datos (un cilindro).",
+    lanes: "Los carriles se dibujan como grupos, no como franjas a lo ancho de la hoja.",
+    clickExtras:
+      "La descripción emergente y el destino de un `click` no se conservan; la dirección sí.",
+    iconNotDrawn: (name) =>
+      `El icono \`${name}\` no se puede dibujar: agrega su paquete al proyecto; el nodo se conserva.`,
+    step: "Los pasos se reproducen una vez, en orden, como recorridos; Mermaid los repite.",
+    badStep: (value) => `\`step: ${value}\` no es un número de paso desde 1.`,
     textShape: "Una forma de texto o de comentario se convierte en una nota.",
   },
+  kanban: {
+    details:
+      "El ticket, la persona asignada y la prioridad se conservan en la descripción de la nota; el enlace del ticket es su dirección.",
+    metadata: (key) => `El campo de tarjeta \`${key}\` no se importa.`,
+    duplicateId: (written, id) =>
+      `\`${written}\` también nombra un elemento anterior; este se escribe como \`${id}\`.`,
+  },
+
+  agentflow: {
+    refdoc: "Un documento de referencia se dibuja como un documento.",
+    keys: (keys) => `Los campos ${keys} no se dibujan.`,
+    connector: "Los conectores (`connector`) no se dibujan.",
+  },
+
+  usecase: {
+    stereotype: "Un estereotipo se conserva como la descripción del elemento.",
+    table: "Las tablas JSON no se importan.",
+    actorMeta: "Los campos de un actor (`@{ … }`) no se dibujan.",
+    relationWord: (word) =>
+      `\`${word}\` no es una relación de casos de uso: \`include\` o \`extend\`.`,
+  },
+
   sequence: {
-    arrows: {
-      cross: "Una cruz en el extremo se dibuja como una punta.",
-      reply: "Una línea sin punta se dibuja como una respuesta.",
-      call: "Una línea sin punta se dibuja como una llamada.",
-    },
+    halfArrow: "Una media punta se dibuja como la punta entera del mensaje.",
+    central: "Una conexión central se dibuja como un círculo en ese extremo del mensaje.",
     links: "Los menús de participantes (`link`, `links`) no se importan.",
     properties: "Las propiedades de los participantes no se importan.",
     participantType: (type) => `El tipo \`${type}\` se dibuja como un participante.`,
     boxColour: "Los colores de las cajas no se conservan.",
     autonumberOff: "`autonumber off` no se conserva; la numeración recorre todo el diagrama.",
-    autonumberStep: "El paso de la numeración no se conserva; los números aumentan de uno en uno.",
+    autonumberStep:
+      "La numeración cuenta desde la parte entera de su inicio, de uno en uno; un inicio decimal u otro paso no se conservan.",
     sideNote: "Una nota lateral nombra a un solo participante; los demás se descartan.",
     branchOutside: (word) => `\`${word}\` fuera de un fragmento que lo admita.`,
   },
   architecture: {
+    alignTooFew: "Una alineación necesita al menos dos servicios; no se conserva.",
+    alignUnknown: (name) =>
+      `\`${name}\` no es un servicio ni una unión declarados; la alineación no se conserva.`,
     junction:
       "Un `junction` se convierte en un nodo pequeño sin texto en el que se unen sus conexiones.",
     icon: (name) => `El icono \`${name}\` no está en los paquetes del proyecto; no se dibuja.`,
@@ -439,5 +470,18 @@ export const es: typeof en = {
     ganttClick:
       "También se descartan un `click` sobre algo que no es una tarea y un enlace que no es http, https, mailto ni relativo.",
     ganttDateUnreadable: "`import.syntax`, esencial; la tarea se escribe sin su inicio.",
+    halfArrow:
+      "Se dibuja con la punta propia del mensaje; una media flecha inversa se escribe del participante de la derecha al de la izquierda.",
+    central: "Un círculo en el extremo marcado, en lugar de la punta de ese extremo.",
+    shapeDetail: "La muesca, las líneas, la pila o la etiqueta de la forma no se dibujan.",
+    iconNodes:
+      'Se conserva cuando el proyecto tiene el paquete del icono, o para `tabler`; `pos: "t"` pone la etiqueta arriba y `h` queda entre 8 y 128.',
+    clickAddress:
+      "Solo direcciones `http:` y `https:`; la descripción emergente o el destino del enlace se descartan, aproximado.",
+    steps: "Cada paso se reproduce una vez, tras los anteriores; Mermaid los repite en bucle.",
+    lanes: "Los carriles son grupos en el flujo, no franjas que cruzan la hoja.",
+    kanbanDetails:
+      "Los valores presentes, unidos por ` · ` en este orden; la dirección del ticket sale de `config.kanban.ticketBaseUrl`.",
+    agentflowMeta: "Se informa una vez por elemento.",
   },
 };

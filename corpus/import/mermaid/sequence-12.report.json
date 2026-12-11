@@ -1,0 +1,32 @@
+{
+  "status": "complete",
+  "format": "mermaid",
+  "diagrams": [
+    {
+      "id": "sequence_12",
+      "type": "sequence",
+      "model": null,
+      "kind": "sequenceDiagram",
+      "lines": [
+        1,
+        13
+      ]
+    }
+  ],
+  "findings": [
+    "3:5 info import.approximated [sequence.autonumber.step approximated] The numbering counts from the whole part of its start, by one; a decimal start or another step is not kept.",
+    "7:5 info import.approximated [sequence.message.central approximated] A central connection is drawn as a circle at that end of the message.",
+    "8:5 info import.approximated [sequence.message.half approximated] A half arrowhead is drawn as the message's whole head.",
+    "9:5 info import.approximated [sequence.message.half approximated] A half arrowhead is drawn as the message's whole head.",
+    "10:5 info import.approximated [sequence.message.half approximated] A half arrowhead is drawn as the message's whole head.",
+    "12:5 info import.approximated [sequence.message.central approximated] A central connection is drawn as a circle at that end of the message."
+  ],
+  "coverage": [
+    {
+      "diagram": "sequence_12",
+      "mapped": 8,
+      "approximated": 6,
+      "dropped": 0
+    }
+  ]
+}

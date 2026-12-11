@@ -2,7 +2,7 @@ import type { Span } from "@meltemi/diagrams-language";
 import type { FrontContext } from "../front.js";
 import { IdMap } from "../ids.js";
 import { messages } from "../messages/index.js";
-import { emptyFlowSheet, type FlowSheet, type Props, type SheetElement } from "../writer.js";
+import { emptyFlowSheet, quote, type FlowSheet, type Props, type SheetElement } from "../writer.js";
 import {
   cleanLabel,
   cssProps,
@@ -14,7 +14,8 @@ import {
 } from "./common.js";
 import { FLOW_KIND_OF_SHAPE, MERMAID_SHAPES, NAMED_SHAPES, readShape } from "./shapes.js";
 
-interface Vertex {
+/** A node as the flowchart rules read it, before it is written. */
+export interface FlowchartVertex {
   source: string;
   order: number;
   span: Span;
@@ -25,6 +26,10 @@ interface Vertex {
   /** Span of the last shape written, for findings. */
   shapeSpan: Span;
   description?: string;
+  /** An icon that can be drawn, from `@{ icon: … }` or a `pack:fa-name` token of the label. */
+  icon?: { name: string; form?: string; alone?: boolean; top?: boolean; size?: number };
+  /** The web address of a `click`. */
+  url?: string;
 }
 
 interface Group {
@@ -55,6 +60,8 @@ interface Edge {
   span: Span;
   comments: string[];
   animate?: string;
+  /** `@{ step: n }`: plays after the steps before it. */
+  step?: number;
 }
 
 const DIRECTIONS: Readonly<Record<string, string>> = {
@@ -71,10 +78,29 @@ const DIRECTIONS: Readonly<Record<string, string>> = {
 
 const ID = /^[\p{L}\p{N}_](?:[\p{L}\p{N}_]|-(?=[\p{L}\p{N}_]))*/u;
 
+/** How a reader of the flowchart rules is told what it reads. */
+export interface FlowchartOptions {
+  /** A `swimlane-beta` diagram: subgraphs are lanes, `TB` without a direction. */
+  readonly swimlane?: boolean;
+  /** `config.flowchart.stepDuration` in seconds, for edges with a `step`. */
+  readonly stepDuration?: number;
+}
+
+/** A Font Awesome token of a label, `fa:fa-ban`: its pack and its name without `fa-`. */
+const ICON_TOKEN = /\b([a-z][\w-]*):fa-([a-z0-9-]+)\s*/;
+
+/** The longest delay the language allows an effect, in milliseconds. */
+const MAX_DELAY = 60_000;
+
+/** A time as the language writes it: whole seconds as `2s`, anything else in `ms`. */
+export function timeText(ms: number): string {
+  return ms % 1000 === 0 ? `${ms / 1000}s` : `${Math.round(ms)}ms`;
+}
+
 /** Builds the flow diagram of a Mermaid `flowchart` or `graph`. */
 export class FlowchartReader {
   readonly sheet: FlowSheet;
-  private readonly vertices = new Map<string, Vertex>();
+  private readonly vertices = new Map<string, FlowchartVertex>();
   private readonly groups = new Map<string, Group>();
   private readonly closed: Group[] = [];
   private readonly stack: Group[] = [];
@@ -83,22 +109,29 @@ export class FlowchartReader {
   private readonly classUses: { source: string; cls: string; span: Span }[] = [];
   private readonly styleUses: { source: string; props: Props; span: Span }[] = [];
   private readonly linkStyles: { indexes: number[] | "default"; props: Props; span: Span }[] = [];
+  private readonly clicks: { source: string; url: string; span: Span }[] = [];
+  /** Nodes declared at the top level whatever subgraph mentions them (agentflow `global`). */
+  protected readonly pinned = new Set<string>();
   private order = 0;
 
   constructor(
-    private readonly ctx: FrontContext,
+    protected readonly ctx: FrontContext,
     id: string,
+    protected readonly options: FlowchartOptions = {},
   ) {
     this.sheet = emptyFlowSheet("flow", id);
     this.sheet.layout = "auto";
   }
 
-  private get reporter() {
+  protected get reporter() {
     return this.ctx.reporter;
   }
 
   header(st: Statement): void {
-    const m = /^(?:flowchart-elk|flowchart|graph)\b\s*([A-Za-z<>^]+)?\s*;?\s*$/.exec(st.text);
+    const m =
+      /^(?:flowchart-elk|flowchart|graph|swimlane-beta|agentflow-beta|agentflow)\b\s*([A-Za-z<>^]+)?\s*;?\s*$/.exec(
+        st.text,
+      );
     const dir = m?.[1];
     if (dir !== undefined) {
       const mapped = DIRECTIONS[dir];
@@ -118,6 +151,10 @@ export class FlowchartReader {
     if (st.text.startsWith("flowchart-elk")) {
       this.reporter.approximated("flowchart.elk", st.span, messages().flowchart.elk);
     }
+    if (this.options.swimlane) {
+      this.sheet.direction ??= "TB";
+      this.reporter.approximated("swimlane.lanes", st.span, messages().flowchart.lanes);
+    }
   }
 
   statement(st: Statement): void {
@@ -129,10 +166,7 @@ export class FlowchartReader {
     if (/^class\s/.test(t)) return this.classUse(st);
     if (/^style\s/.test(t)) return this.style(st);
     if (/^linkStyle\s/.test(t)) return this.linkStyle(st);
-    if (/^(click|callback|href|call)\s/.test(t)) {
-      this.reporter.dropped("flowchart.click", st.span, messages().flowchart.click);
-      return;
-    }
+    if (/^(click|callback|href|call)\s/.test(t)) return this.click(st);
     if (/^accTitle\s*:/.test(t)) {
       this.sheet.title ??= t.replace(/^accTitle\s*:/, "").trim();
       this.reporter.mapped("mermaid.accTitle");
@@ -468,9 +502,19 @@ export class FlowchartReader {
       const span = partSpan(st, start, shape.end - start);
       vertex.shape = shape.shape;
       vertex.shapeSpan = span;
-      vertex.label = cleanLabel(shape.raw, this.reporter, span);
+      // The first Font Awesome token of the label is the node's icon when it can be drawn.
+      let raw = shape.raw;
+      const token = ICON_TOKEN.exec(raw);
+      if (token && this.drawable(`${token[1]}:${token[2]}`)) {
+        vertex.icon = { name: `${token[1]}:${token[2]}` };
+        raw = raw.replace(token[0], "");
+        this.reporter.mapped("flowchart.label.icon");
+      }
+      vertex.label = cleanLabel(raw, this.reporter, span);
       reader.pos = shape.end;
-    } else if (t[reader.pos] === "@" && t[reader.pos + 1] === "{") {
+    }
+    // `@{ … }` after the id, or after a shape and its label (`id["Text"]@{ shape: task }`).
+    if (t[reader.pos] === "@" && t[reader.pos + 1] === "{") {
       const close = matchBrace(t, reader.pos + 1);
       if (close < 0) return null;
       const span = partSpan(st, start, close + 1 - start);
@@ -488,7 +532,31 @@ export class FlowchartReader {
     return source;
   }
 
-  private touch(source: string, span: Span): Vertex {
+  /**
+   * `click id "url"` and `click id href "url"` with a web address: the node's `url`, its tooltip
+   * and link target dropped; a callback, a call or any other address: dropped.
+   */
+  private click(st: Statement): void {
+    const m =
+      /^click\s+([\p{L}\p{N}_-]+)\s+(?:href\s+)?"([^"]*)"((?:\s+"[^"]*")?)((?:\s+_(?:blank|self|parent|top))?)\s*$/u.exec(
+        st.text,
+      );
+    if (!m || !/^https?:\/\//i.test(m[2]!)) {
+      this.reporter.dropped("flowchart.click", st.span, messages().flowchart.click);
+      return;
+    }
+    this.clicks.push({ source: m[1]!, url: m[2]!, span: st.span });
+    if (m[3]!.trim() !== "" || m[4]!.trim() !== "") {
+      this.reporter.approximated("flowchart.click.href", st.span, messages().flowchart.clickExtras);
+    } else this.reporter.mapped("flowchart.click.href");
+  }
+
+  /** An icon a node may draw: one the project has, or of the built-in `tabler` pack. */
+  protected drawable(name: string): boolean {
+    return this.ctx.hasIcon(name);
+  }
+
+  private touch(source: string, span: Span): FlowchartVertex {
     let vertex = this.vertices.get(source);
     if (!vertex) {
       vertex = {
@@ -505,11 +573,16 @@ export class FlowchartReader {
     }
     const group = this.stack[this.stack.length - 1];
     if (group) group.mentions.add(source);
+    this.mentioned(source);
     return vertex;
   }
 
-  private nodeMeta(vertex: Vertex, body: string, span: Span): void {
+  /** Told each time a node is mentioned; a dialect that pins nodes to the top level says so. */
+  protected mentioned(_source: string): void {}
+
+  protected nodeMeta(vertex: FlowchartVertex, body: string, span: Span): void {
     const fields = readFields(body);
+    this.nodeIcon(vertex, fields, span);
     const shapeName = fields.get("shape");
     if (shapeName !== undefined) {
       const shape = NAMED_SHAPES[shapeName];
@@ -527,9 +600,33 @@ export class FlowchartReader {
     const label = fields.get("label");
     if (label !== undefined) vertex.label = cleanLabel(`"${label}"`, this.reporter, span);
     for (const key of fields.keys()) {
-      if (key === "shape" || key === "label") continue;
+      if (key === "shape" || key === "label" || ICON_FIELDS.has(key)) continue;
       this.reporter.dropped("flowchart.meta", span, messages().flowchart.nodeAttribute(key));
     }
+  }
+
+  /**
+   * `@{ icon, form, pos, h }`: the node's icon when it can be drawn, on its own or in a shape of
+   * `form`, its label on top for `pos: "t"`, `h` as the icon's size; else dropped, the node kept.
+   */
+  protected nodeIcon(vertex: FlowchartVertex, fields: Map<string, string>, span: Span): void {
+    const name = fields.get("icon");
+    if (name === undefined) return;
+    if (!this.drawable(name)) {
+      this.reporter.dropped("flowchart.icon", span, messages().flowchart.iconNotDrawn(name));
+      return;
+    }
+    const form = fields.get("form");
+    const h = Number(fields.get("h"));
+    vertex.icon = {
+      name,
+      ...(form === "square" || form === "circle" || form === "rounded"
+        ? { form }
+        : { alone: true }),
+      ...(fields.get("pos") === "t" ? { top: true } : {}),
+      ...(Number.isFinite(h) && h > 0 ? { size: Math.min(128, Math.max(8, Math.round(h))) } : {}),
+    };
+    this.reporter.mapped("flowchart.icon");
   }
 
   private edgeMeta(st: Statement, source: string, body: string): void {
@@ -547,6 +644,19 @@ export class FlowchartReader {
       } else if (key === "curve") {
         edge.routing = routingOfCurve(value);
         this.reporter.mapped("flowchart.link.curve");
+      } else if (key === "step") {
+        const n = Number(value);
+        const d = (this.options.stepDuration ?? 1) * 1000;
+        if (!/^\d+$/.test(value.trim()) || n < 1 || (n - 1) * d > MAX_DELAY) {
+          this.reporter.dropped(
+            "flowchart.link.step",
+            st.span,
+            messages().flowchart.badStep(value),
+          );
+        } else {
+          edge.step = n;
+          this.reporter.approximated("flowchart.link.step", st.span, messages().flowchart.step);
+        }
       } else {
         this.reporter.dropped(
           "flowchart.link.attribute",
@@ -581,7 +691,9 @@ export class FlowchartReader {
     const owner = new Map<string, Group>();
     for (const group of this.closed) {
       for (const source of group.mentions) {
-        if (!isGroup(source) && !owner.has(source)) owner.set(source, group);
+        if (!isGroup(source) && !owner.has(source) && !this.pinned.has(source)) {
+          owner.set(source, group);
+        }
       }
     }
     const elements = new Map<string, SheetElement>();
@@ -592,6 +704,7 @@ export class FlowchartReader {
       const { element, shape } = this.element(vertex, id);
       elements.set(vertex.source, element);
       if (shape !== null) mergeProps(elementStyles, id, [["shape", shape]]);
+      if (vertex.icon) mergeProps(elementStyles, id, iconProps(vertex.icon, shape !== null));
     }
     for (const group of this.groups.values()) {
       const id = ids.id(group.source);
@@ -624,6 +737,20 @@ export class FlowchartReader {
       elements.get(source)!.children = list.sort((a, b) => a.order - b.order).map((x) => x.el);
     }
     this.sheet.elements = roots.sort((a, b) => a.order - b.order).map((x) => x.el);
+
+    // Web addresses of `click`: on a node that exists.
+    for (const click of this.clicks) {
+      const el = elements.get(click.source);
+      if (!el || isGroup(click.source)) {
+        this.reporter.dropped(
+          "flowchart.click",
+          click.span,
+          messages().flowchart.notANode(click.source),
+        );
+        continue;
+      }
+      el.url = click.url;
+    }
 
     // Classes and styles of elements.
     const known = new Set(this.sheet.classDefs.map((c) => c.id));
@@ -670,6 +797,7 @@ export class FlowchartReader {
       edge.tail !== undefined ||
       edge.routing !== undefined ||
       edge.animate !== undefined ||
+      edge.step !== undefined ||
       this.linkStyles.some((s) => s.indexes !== "default" && s.indexes.includes(i));
     for (const edge of this.edges) if (edge.source !== undefined) ids.id(edge.source, edge.span);
     this.sheet.relations = this.edges.map((edge, i) => {
@@ -694,6 +822,20 @@ export class FlowchartReader {
               ["effect", "flow"],
               ["duration", edge.animate === "slow" ? "2s" : "1s"],
               ["repeat", "forever"],
+            ],
+          });
+        }
+        if (edge.step !== undefined) {
+          // A trace that waits for the steps before it, and plays once.
+          const d = Math.round((this.options.stepDuration ?? 1) * 1000);
+          const delay = (edge.step - 1) * d;
+          this.sheet.animates.push({
+            targets: [id],
+            props: [
+              ["effect", "trace"],
+              ["duration", timeText(d)],
+              ...(delay > 0 ? ([["delay", timeText(delay)]] as Props) : []),
+              ["repeat", "1"],
             ],
           });
         }
@@ -730,7 +872,10 @@ export class FlowchartReader {
   }
 
   /** The element of a vertex, and the `shape` style a `node` gets for Mermaid's other shapes. */
-  private element(vertex: Vertex, id: string): { element: SheetElement; shape: string | null } {
+  private element(
+    vertex: FlowchartVertex,
+    id: string,
+  ): { element: SheetElement; shape: string | null } {
     const shape = vertex.shape ?? "rect";
     let kind = FLOW_KIND_OF_SHAPE[shape];
     const drawn = MERMAID_SHAPES[shape];
@@ -742,6 +887,13 @@ export class FlowchartReader {
         "flowchart.shape.h_cylinder",
         vertex.shapeSpan,
         messages().flowchart.storedData,
+      );
+    } else if (shape === "datastore") {
+      kind = "data";
+      this.reporter.approximated(
+        "flowchart.shape.datastore",
+        vertex.shapeSpan,
+        messages().flowchart.datastore,
       );
     } else if (shape === "text") {
       kind = "note";
@@ -769,6 +921,7 @@ export class FlowchartReader {
         kind,
         id,
         label: label === id ? null : label,
+        ...(vertex.description !== undefined ? { description: vertex.description } : {}),
         classes: vertex.classes,
         children: [],
         comments: vertex.comments,
@@ -945,6 +1098,24 @@ function accDescr(text: string): string {
 export function sanitizeClass(name: string): string {
   const id = name.replace(/[^A-Za-z0-9_]/g, "_");
   return /^[0-9]/.test(id) ? `c${id}` : id;
+}
+
+/** The fields of `@{ … }` that say a node's icon. */
+const ICON_FIELDS = new Set(["icon", "form", "pos", "h"]);
+
+/**
+ * The style of a node's icon: the icon alone (`shape icon`), or in the centre of a shape of its
+ * `form` when the node has no shape of its own, its label on top, and its size. An icon taken from a
+ * label's token is drawn in the node as it is.
+ */
+function iconProps(icon: NonNullable<FlowchartVertex["icon"]>, shaped: boolean): Props {
+  const props: Props = [["icon", quote(icon.name)]];
+  if (icon.form !== undefined && !shaped) {
+    props.push(["shape", icon.form], ["iconPosition", "center"]);
+  } else if (icon.alone && !shaped) props.push(["shape", "icon"]);
+  if (icon.top) props.push(["labelPosition", "top"]);
+  if (icon.size !== undefined) props.push(["iconSize", String(icon.size)]);
+  return props;
 }
 
 function mergeList(a: Props, b: Props): Props {

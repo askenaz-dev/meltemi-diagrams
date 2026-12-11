@@ -51,6 +51,26 @@ Every package of Meltemi Diagrams, the CLI and the VS Code extension share one v
   name of the file to create.
 - The browser closes the Mermaid, PlantUML or Markdown import dialog when the new file opens,
   including conversions with findings. The status bar provides the report and its download.
+- Mermaid up to 12.4. Four more types are imported: `kanban` as a free board of column lists and
+  stickies, whose ticket, assignee and priority go to each sticky's `description` and whose
+  `config.kanban.ticketBaseUrl` links the ticket; `swimlane-beta` as a flow diagram whose lanes
+  are groups; `agentflow` with its `flow` and `global` blocks, its six shape aliases and the
+  `description` of a step; and `usecase-beta` with actors, use cases, system boundaries, notes,
+  include, extend and generalisation, drawn as PlantUML use case diagrams are. Ten newer keywords
+  (`venn-beta`, `ishikawa-beta`, `wardley-beta`, the railroad diagrams and others) are named as
+  types that are not imported.
+- Sequence diagrams read the sixteen half arrows (drawn with the whole head, a reverse one from
+  the right participant), the central connections `()` (a circle at that end), an inline
+  `"alias"` in `participant x@{ … }`, and a decimal `autonumber` start. A lost message keeps
+  its cross and a line without a head keeps none: such a message is named `m1`, `m2`… and styled
+  `arrowhead cross` or `none`.
+- Flowcharts keep `@{ icon, form, pos, h }` and the `fa:fa-name` token of a label as the node's
+  icon when the project can draw it, draw `cloud`, `person`, `datastore`, the notched pentagon
+  and the document family, keep a `click` to an `http:` or `https:` address as the node's
+  `url`, and play `e@{ step: n }` as traces in order, at `config.flowchart.stepDuration`.
+- `config.look: handDrawn` and `config.theme: dark` set the `sketch` and `dark` themes of the
+  imported flow, sequence and free diagrams. Architecture `align row|column` becomes `row` and
+  `column` in `placement`.
 
 ### Canvas
 

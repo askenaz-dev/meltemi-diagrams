@@ -1,0 +1,25 @@
+{
+  "status": "complete",
+  "format": "mermaid",
+  "diagrams": [
+    {
+      "id": "architecture_align",
+      "type": "flow",
+      "model": null,
+      "kind": "architecture-beta",
+      "lines": [
+        1,
+        14
+      ]
+    }
+  ],
+  "findings": [],
+  "coverage": [
+    {
+      "diagram": "architecture_align",
+      "mapped": 22,
+      "approximated": 0,
+      "dropped": 0
+    }
+  ]
+}

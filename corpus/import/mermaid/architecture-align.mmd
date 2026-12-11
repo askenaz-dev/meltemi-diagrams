@@ -1,0 +1,13 @@
+architecture-beta
+  group api(cloud)[API]
+  service db1(database)[Primary] in api
+  service db2(database)[Replica] in api
+  service db3(database)[Archive] in api
+  service web(internet)[Web]
+  service app(server)[App] in api
+  service cache(disk)[Cache] in api
+  web:R --> L:app
+  app:R -- L:db1
+  app:B -- T:cache
+  align column db1 db2 db3
+  align row app db1

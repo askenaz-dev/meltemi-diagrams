@@ -1,0 +1,12 @@
+swimlane-beta LR
+  subgraph sales [Sales team]
+    lead[Qualify lead]
+    quote[Prepare quote]
+  end
+  subgraph finance [Finance team]
+    review{Terms OK?}
+    approve[Approve quote]
+  end
+  lead --> quote --> review
+  review -- yes --> approve
+  review -- no --> quote

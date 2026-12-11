@@ -16,15 +16,14 @@
   "findings": [
     "4:1 warning import.unsupported-construct [mermaid.init dropped] `%%{init}%%` directives (themes, configuration) are not imported.",
     "11:3 info import.renamed-id [id] `order-api` is not a valid id; it is written as `order_api`.",
-    "20:3 warning import.unsupported-construct [flowchart.css dropped] The CSS property `font-size` has no equivalent.",
-    "24:3 warning import.unsupported-construct [flowchart.click dropped] Interactions (`click`) are not imported."
+    "20:3 warning import.unsupported-construct [flowchart.css dropped] The CSS property `font-size` has no equivalent."
   ],
   "coverage": [
     {
       "diagram": "checkout",
-      "mapped": 24,
+      "mapped": 25,
       "approximated": 0,
-      "dropped": 3
+      "dropped": 2
     }
   ]
 }

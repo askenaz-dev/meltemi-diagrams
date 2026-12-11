@@ -16,6 +16,8 @@ esencial (un elemento, una relación, un mensaje, una entidad o una línea que n
 | --- | --- | --- | --- |
 | front matter `title:` | `title`, y el id del diagrama | convertido |  |
 | front matter `config:` | — | descartado | En un diagrama de Gantt se leen `displayMode`, `config.gantt.displayMode` y `config.gantt.topAxis`; cualquier otra opción se informa. |
+| front matter `config.look: handDrawn` | `theme "sketch.light"`, o `sketch.dark` con `theme: dark` | convertido |  |
+| front matter `config.theme: dark` | `theme "technical.dark"` | convertido |  |
 | otro front matter | — | descartado |  |
 | `%%{init: …}%%` | — | descartado |  |
 | `%% text` | `// text` antes de la siguiente instrucción | convertido |  |
@@ -42,13 +44,22 @@ esencial (un elemento, una relación, un mensaje, una entidad o una línea que n
 | `xychart` | — | descartado | `import.unsupported-diagram`. |
 | `packet-beta` | — | descartado | `import.unsupported-diagram`. |
 | `packet` | — | descartado | `import.unsupported-diagram`. |
-| `kanban` | — | descartado | `import.unsupported-diagram`. |
 | `radar-beta` | — | descartado | `import.unsupported-diagram`. |
 | `treemap-beta` | — | descartado | `import.unsupported-diagram`. |
 | `treemap` | — | descartado | `import.unsupported-diagram`. |
 | `C4Deployment` | — | descartado | `import.unsupported-diagram`. |
 | `zenuml` | — | descartado | `import.unsupported-diagram`. |
 | `info` | — | descartado | `import.unsupported-diagram`. |
+| `venn-beta` | — | descartado | `import.unsupported-diagram`. |
+| `ishikawa-beta` | — | descartado | `import.unsupported-diagram`. |
+| `wardley-beta` | — | descartado | `import.unsupported-diagram`. |
+| `cynefin-beta` | — | descartado | `import.unsupported-diagram`. |
+| `treeView-beta` | — | descartado | `import.unsupported-diagram`. |
+| `eventmodeling` | — | descartado | `import.unsupported-diagram`. |
+| `railroad-beta` | — | descartado | `import.unsupported-diagram`. |
+| `railroad-ebnf-beta` | — | descartado | `import.unsupported-diagram`. |
+| `railroad-abnf-beta` | — | descartado | `import.unsupported-diagram`. |
+| `railroad-peg-beta` | — | descartado | `import.unsupported-diagram`. |
 | una palabra clave de diagrama desconocida | — | descartado | `import.unsupported-diagram`. |
 | un texto sin diagrama | — | descartado | `import.unsupported-diagram`. |
 
@@ -75,10 +86,19 @@ esencial (un elemento, una relación, un mensaje, una entidad o una línea que n
 | `A[\text/]` | `node` con `shape trapezoid` | aproximado | La forma reflejada no se dibuja. |
 | `A@{ shape: doc }`, `document` | `node` con `shape document` | convertido |  |
 | `A@{ shape: tri }`, `extract`, `triangle` | `node` con `shape triangle` | convertido |  |
+| `A@{ shape: cloud }` | `node` con `shape cloud` | convertido |  |
+| `A@{ shape: person }` | `node` con `shape person` | convertido |  |
+| `A@{ shape: notch-pent }`, `loop-limit`, `notched-pentagon` | `node` con `shape pentagon` | aproximado | La muesca, las líneas, la pila o la etiqueta de la forma no se dibujan. |
+| `A@{ shape: lin-doc }`, `lined-document` | `node` con `shape document` | aproximado | La muesca, las líneas, la pila o la etiqueta de la forma no se dibujan. |
+| `A@{ shape: docs }`, `documents`, `st-doc`, `stacked-document` | `node` con `shape document` | aproximado | La muesca, las líneas, la pila o la etiqueta de la forma no se dibujan. |
+| `A@{ shape: tag-doc }`, `tagged-document` | `node` con `shape document` | aproximado | La muesca, las líneas, la pila o la etiqueta de la forma no se dibujan. |
 | `@{ shape: das }`, `lin-cyl`, `bow-rect` y otras formas de datos almacenados | `data` | aproximado |  |
 | `@{ shape: text }`, `comment`, `brace` | `note` | aproximado |  |
 | otros nombres de `@{ shape: … }` | `node` | aproximado | Los nombres de las formas clásicas se convierten como en las filas anteriores. |
-| `@{ icon, img, pos, w, h, form, constraint }` | — | descartado |  |
+| `A@{ shape: datastore }`, `data-store` | `data` | aproximado |  |
+| `@{ icon, form, pos, h }` | `icon`, con `shape icon` o la forma del `form` | convertido | Se conserva cuando el proyecto tiene el paquete del icono, o para `tabler`; `pos: "t"` pone la etiqueta arriba y `h` queda entre 8 y 128. |
+| `fa:fa-name` en la etiqueta de un nodo, cuando el icono se puede dibujar | el `icon` del nodo | convertido | Se conserva cuando el proyecto tiene el paquete del icono, o para `tabler`; `pos: "t"` pone la etiqueta arriba y `h` queda entre 8 y 128. |
+| `@{ img, w, constraint }` | — | descartado |  |
 | `subgraph id [title] … end`, anidados | `group` | convertido | Un nodo pertenece al subgrafo más interno que lo menciona. |
 | `direction` dentro de un subgrafo | — | descartado |  |
 | `-->`, `--->` | `->` | convertido |  |
@@ -92,6 +112,8 @@ esencial (un elemento, una relación, un mensaje, una entidad o una línea que n
 | `~~~` | — | descartado |  |
 | `A e1@--> B` | `as e1` | convertido |  |
 | `e1@{ animate: true }`, `animation: fast\|slow` | `animate e1 { effect flow }` | convertido |  |
+| `e1@{ step: 1 }` | `animate e1 { effect trace; repeat 1 }`, con el retraso de los pasos anteriores | aproximado | Cada paso se reproduce una vez, tras los anteriores; Mermaid los repite en bucle. |
+| front matter `config.flowchart.stepDuration` | la duración de cada paso | convertido |  |
 | `e1@{ curve: … }` | `routing polyline` (`linear`), `orthogonal` (`step…`) o `bezier` (otras curvas) | convertido |  |
 | otros atributos `e1@{ … }` | — | descartado |  |
 | `A --> B --> C`, `A & B --> C` | una relación por par | convertido |  |
@@ -101,7 +123,8 @@ esencial (un elemento, una relación, un mensaje, una entidad o una línea que n
 | `linkStyle 0,1 …`, `linkStyle default …` | `style e<n> { … }`, `rule relation { … }` | convertido |  |
 | `linkStyle … interpolate` | `routing polyline`, `orthogonal` o `bezier`, como para `curve` | convertido |  |
 | CSS distinto de `fill`, `stroke`, `color`, `stroke-width`, `stroke-dasharray` | — | descartado |  |
-| `click`, `callback`, `href` | — | descartado |  |
+| `click id "https://…"`, `click id href "…"` | `url` en el bloque del nodo | convertido | Solo direcciones `http:` y `https:`; la descripción emergente o el destino del enlace se descartan, aproximado. |
+| `click` con una función u otra dirección, `callback`, `call` | — | descartado |  |
 | `end` sin `subgraph` | — | descartado | `import.syntax`. |
 | líneas ilegibles | — | descartado | `import.syntax`, esencial; se conserva como comentario. |
 
@@ -129,10 +152,13 @@ esencial (un elemento, una relación, un mensaje, una entidad o una línea que n
 | `A-->>B` | `a --> b` | convertido |  |
 | `A-)B` | `a -> b { kind async }` | convertido |  |
 | `A--)B` | `a --> b { kind async }` | convertido |  |
-| `A->B` (sin punta) | `a -> b` | aproximado |  |
-| `A-->B` (sin punta) | `a --> b` | aproximado |  |
-| `A-xB` | `a -> b` | aproximado |  |
-| `A--xB` | `a --> b` | aproximado |  |
+| `A->B` (sin punta) | `a -> b as m1` con `arrowhead none` | convertido |  |
+| `A-->B` (sin punta) | `a --> b as m1` con `arrowhead none` | convertido |  |
+| `A-xB` | `a -> b as m1` con `arrowhead cross` | convertido |  |
+| `A--xB` | `a --> b as m1` con `arrowhead cross` | convertido |  |
+| medias flechas `A-\|\B`, `A-\|/B`, `A-\\B`, `A-//B`, sus formas inversas y punteadas | `a -> b` o `a --> b`, de derecha a izquierda para una flecha inversa | aproximado | Se dibuja con la punta propia del mensaje; una media flecha inversa se escribe del participante de la derecha al de la izquierda. |
+| conexiones centrales `A->>()B`, `A()->>B` | `arrowhead circle` o `arrowtail circle` | aproximado | Un círculo en el extremo marcado, en lugar de la punta de ese extremo. |
+| `participant A@{ "type": "…", "alias": "Label" }` | `participant a "Label"`; `as` prevalece | convertido |  |
 | `A<<->>B` | `a <-> b` | convertido |  |
 | `A<<-->>B` | `a <--> b` | convertido |  |
 | `Note left of\|right of\|over A[,B]: text` | `note … "text"` | convertido |  |
@@ -147,7 +173,7 @@ esencial (un elemento, una relación, un mensaje, una entidad o una línea que n
 | `break text` | `break break1 "text" { … }` | convertido |  |
 | `rect rgb(…) … end` | `region` con un estilo `fill` | convertido |  |
 | `autonumber [start]` | `autonumber` | convertido |  |
-| `autonumber start step` | `autonumber start` | aproximado |  |
+| `autonumber start step`, valores decimales | `autonumber` con la parte entera del inicio | aproximado |  |
 | `autonumber off` | — | descartado |  |
 | `title text` | `title` | convertido |  |
 | `link`, `links` | — | descartado |  |
@@ -259,6 +285,7 @@ esencial (un elemento, una relación, un mensaje, una entidad o una línea que n
 | --- | --- | --- | --- |
 | `group id(icon)[Label] [in parent]` | `group` con un estilo `icon` | convertido |  |
 | `service id(icon)[Label] [in group]` | `node` con un estilo `icon` | convertido |  |
+| `align row\|column a b …` | `row a, b` o `column a, b` en `placement` | convertido |  |
 | `junction id [in group]` | un `node` sin texto | aproximado |  |
 | `cloud`, `database`, `disk`, `internet`, `server`, `pack:name` | `tabler:cloud`, `tabler:database`, `tabler:device-floppy`, `tabler:world`, `tabler:server`; `pack:name` cuando el proyecto tiene el paquete | convertido | Los iconos de paquetes que el proyecto no tiene se descartan. |
 | `a:R -- L:b` | la línea con nombre `a -- b` con su ruta | convertido |  |
@@ -271,6 +298,63 @@ esencial (un elemento, una relación, un mensaje, una entidad o una línea que n
 | `in` que nombra algo que no es un grupo | — | descartado |  |
 | `title text` | `title` | convertido |  |
 | líneas ilegibles | — | descartado | `import.syntax`, esencial. |
+
+## kanban
+
+| Origen | Meltemi | Estado | Notas |
+| --- | --- | --- | --- |
+| `kanban` | `preset board` y un grupo `board` con `layout row`; `layout auto` | convertido |  |
+| una columna `id[Title]`, `[Title]` o `Title` | un grupo con `layout column` | convertido |  |
+| una tarea con sangría bajo su columna | `sticky` | convertido |  |
+| `@{ ticket, assigned, priority }` | la `description` de la nota, y `url` para el ticket | aproximado | Los valores presentes, unidos por ` · ` en este orden; la dirección del ticket sale de `config.kanban.ticketBaseUrl`. |
+| front matter `config.kanban.ticketBaseUrl` | la dirección de cada ticket | convertido |  |
+| otros campos de una tarea | — | descartado |  |
+| líneas ilegibles | — | descartado | `import.syntax`, esencial; se conserva como comentario. |
+
+## swimlane-beta
+
+| Origen | Meltemi | Estado | Notas |
+| --- | --- | --- | --- |
+| `swimlane-beta [direction]` y sus carriles `subgraph` | un diagrama de flujo cuyos carriles son grupos | aproximado | Los carriles son grupos en el flujo, no franjas que cruzan la hoja. |
+
+## agentflow
+
+| Origen | Meltemi | Estado | Notas |
+| --- | --- | --- | --- |
+| `flow id["Title"] … end`, anidados | un grupo | convertido |  |
+| `global … end` | nodos fuera de todo grupo | convertido |  |
+| `@{ shape: task }` | `node` | convertido |  |
+| `@{ shape: decision }` | `decision` | convertido |  |
+| `@{ shape: tool }` | `node` con `shape framed` | convertido |  |
+| `@{ shape: input }` | `node` con `shape parallelogram` | convertido |  |
+| `@{ shape: action }` | `node` con `shape hexagon` | convertido |  |
+| `@{ shape: refdoc }` | `node` con `shape document` | aproximado |  |
+| `@{ description }` | `description` | convertido |  |
+| `@{ view, model, instruction, … }` | — | descartado | Se informa una vez por elemento. |
+| líneas `connector` | — | descartado |  |
+
+## usecase-beta
+
+| Origen | Meltemi | Estado | Notas |
+| --- | --- | --- | --- |
+| `direction TB\|TD\|BT\|LR\|RL` | `direction`; `layout auto` | convertido |  |
+| `actor A`, `actor A("Name")` | `node` con `shape person` | convertido |  |
+| `id("text")`, `"text"`, un extremo no declarado | `node` con `shape ellipse` | convertido |  |
+| `id[text]` | `node` | convertido |  |
+| `systemBoundary … end` | un grupo | convertido |  |
+| `end` sin un límite | — | descartado | `import.syntax`. |
+| `note for x "text"` | `note`, unida con `---` | convertido |  |
+| `<<stereotype>>` | `description "«stereotype»"` | aproximado |  |
+| `-->`, `<--`, `--`, `--o`, `o--`, `--x`, `x--`, `--\|>`, etiquetas y `e1@` | relaciones con `arrowhead` o `arrowtail` en el extremo marcado | convertido |  |
+| `A ..> : include B` | `A --> B: "«include»"` | convertido |  |
+| `A ..> : extend B` | `A --> B: "«extend»"` | convertido |  |
+| `e1@{ animate: true }`, `animation: fast\|slow` | `animate e1 { effect flow }` | convertido |  |
+| otros campos de una relación | — | descartado |  |
+| `classDef`, `class`, `:::name` | `class` | convertido |  |
+| `style id …` | `style` | convertido |  |
+| `actor A@{ … }` | — | descartado |  |
+| tablas JSON | — | descartado |  |
+| líneas ilegibles | — | descartado | `import.syntax`, esencial; se conserva como comentario. |
 
 ## block-beta
 

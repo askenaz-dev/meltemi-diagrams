@@ -1,0 +1,33 @@
+language "0.2"
+
+// Imported from agentflow-content.mmd (mermaid) by meltemi-diagrams.
+
+diagram agentflow_content: flow {
+  direction LR
+  layout auto
+
+  node guide "Style guide"
+  node brief "Brief"
+  group team "Content team" {
+    group writer "Writer" {
+      node draft "Draft copy" { description "Writes the first draft" }
+      node spellcheck "spell_check"
+    }
+    decision review "Approved?"
+  }
+  node publish "Publish"
+  node editor
+
+  brief -> draft
+  draft -> spellcheck: "checks"
+  draft --- guide
+  draft -> review
+  review -> publish: "yes"
+  review -> editor as e1
+
+  style guide { shape document }
+  style brief { shape parallelogram }
+  style spellcheck { shape framed }
+  style publish { shape hexagon }
+  style e1 { arrowhead cross }
+}

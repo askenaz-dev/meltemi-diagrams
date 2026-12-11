@@ -1,0 +1,28 @@
+{
+  "status": "complete",
+  "format": "mermaid",
+  "diagrams": [
+    {
+      "id": "agentflow_content",
+      "type": "flow",
+      "model": null,
+      "kind": "agentflow",
+      "lines": [
+        1,
+        21
+      ]
+    }
+  ],
+  "findings": [
+    "3:5 info import.approximated [agentflow.shape.refdoc approximated] A reference document is drawn as a document.",
+    "14:3 warning import.unsupported-construct [agentflow.meta dropped] The fields `model`, `instruction` are not drawn."
+  ],
+  "coverage": [
+    {
+      "diagram": "agentflow_content",
+      "mapped": 28,
+      "approximated": 1,
+      "dropped": 1
+    }
+  ]
+}
