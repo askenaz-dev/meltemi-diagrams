@@ -82,7 +82,7 @@ export const en = {
     unsupported: (keyword: string) => `Mermaid \`${keyword}\` diagrams are not imported.`,
     notADiagramType: (word: string) => `\`${word}\` is not a Mermaid diagram type.`,
     supportedHint:
-      "Supported: flowchart, graph, sequenceDiagram, C4Context, C4Container, C4Component, C4Dynamic, architecture-beta, block-beta and gantt.",
+      "Supported: flowchart, graph, sequenceDiagram, C4Context, C4Container, C4Component, C4Dynamic, architecture-beta, block-beta, gantt, kanban, swimlane-beta, agentflow and usecase-beta.",
     c4Description: "C4 views have no description; `accDescr` is not imported.",
     labelHtml: "HTML formatting in a label is kept as plain text.",
     labelMarkdown: "Markdown emphasis in a label is kept as plain text.",
@@ -116,22 +116,55 @@ export const en = {
     undefinedClass: (name: string) => `The class \`${name}\` is not defined with \`classDef\`.`,
     noLink: (index: number) => `There is no link number ${index}.`,
     storedData: "The stored-data shape is drawn as a data store.",
+    datastore: "The data store shape is drawn as a data store (a cylinder).",
+    lanes: "Swimlanes are drawn as groups, not as bands across the sheet.",
+    clickExtras: "The tooltip and the link target of a `click` are not kept; the address is.",
+    iconNotDrawn: (name: string) =>
+      `The icon \`${name}\` cannot be drawn: add its pack to the project; the node is kept.`,
+    step: "The steps play once, in order, as traces; Mermaid loops them.",
+    badStep: (value: string) => `\`step: ${value}\` is not a step number from 1.`,
     textShape: "A text or comment shape becomes a note.",
   },
   /** Findings of Mermaid sequence diagrams. */
+  /** Mermaid `kanban`. */
+  kanban: {
+    details:
+      "The ticket, the assignee and the priority are kept in the sticky's description; the ticket's link is its address.",
+    metadata: (key: string) => `The card field \`${key}\` is not imported.`,
+    duplicateId: (written: string, id: string) =>
+      `\`${written}\` names an earlier item too; this one is written as \`${id}\`.`,
+  },
+
+  /** Mermaid `agentflow`. */
+  agentflow: {
+    refdoc: "A reference document is drawn as a document.",
+    keys: (keys: string) => `The fields ${keys} are not drawn.`,
+    connector: "Connectors (`connector`) are not drawn.",
+  },
+
+  /** Mermaid `usecase-beta`. */
+  usecase: {
+    stereotype: "A stereotype is kept as the element's description.",
+    table: "JSON tables are not imported.",
+    actorMeta: "Actor fields (`@{ … }`) are not drawn.",
+    relationWord: (word: string) =>
+      `\`${word}\` is not a use case relationship: \`include\` or \`extend\`.`,
+  },
+
   sequence: {
     /** Arrows without an exact equivalent, by what they lose. */
-    arrows: {
-      cross: "A cross at the end is drawn as an arrowhead.",
-      reply: "A line without arrowhead is drawn as a reply.",
-      call: "A line without arrowhead is drawn as a call.",
-    },
+    /** A half arrow of Mermaid 11.13, which has no counterpart, drawn with the message's own head. */
+    halfArrow: "A half arrowhead is drawn as the message's whole head.",
+    /** A central connection `()`, drawn as a circle at that end of the message. */
+    central: "A central connection is drawn as a circle at that end of the message.",
     links: "Participant menus (`link`, `links`) are not imported.",
     properties: "Participant properties are not imported.",
     participantType: (type: string) => `The type \`${type}\` is drawn as a participant.`,
     boxColour: "Box colours are not kept.",
     autonumberOff: "`autonumber off` is not kept; numbering runs through the diagram.",
-    autonumberStep: "The numbering step is not kept; numbers go up by one.",
+    /** A decimal start or a step other than 1 of `autonumber`. */
+    autonumberStep:
+      "The numbering counts from the whole part of its start, by one; a decimal start or another step is not kept.",
     sideNote: "A side note names one participant; the others are dropped.",
     /** `else`, `and` or `option` outside the fragment that takes it. */
     branchOutside: (word: string) => `\`${word}\` outside a fragment that accepts it.`,
@@ -139,6 +172,9 @@ export const en = {
   /** Findings of Mermaid architecture diagrams. */
   architecture: {
     junction: "A junction becomes a small node without text that its edges meet at.",
+    alignTooFew: "An alignment needs at least two services; it is not kept.",
+    alignUnknown: (name: string) =>
+      `\`${name}\` is not a declared service or junction; the alignment is not kept.`,
     icon: (name: string) => `The icon \`${name}\` is not in the project's packs; it is not drawn.`,
     iconHint: "Add the pack to the project's assets, then import again.",
     notAGroup: (parent: string, source: string) =>
@@ -456,6 +492,19 @@ export const en = {
     ganttClick:
       "A `click` on something that is no task, and a link that is not http, https, mailto or relative, are dropped too.",
     ganttDateUnreadable: "`import.syntax`, essential; the task is written without its start.",
+    halfArrow:
+      "Drawn with the message's own head; a reverse half arrow is written from the right participant to the left.",
+    central: "A circle at the marked end, replacing the head there.",
+    shapeDetail: "The notch, lines, stack or tag of the shape are not drawn.",
+    iconNodes:
+      'Kept when the project has the icon\'s pack, or for `tabler`; `pos: "t"` puts the label on top and `h` is kept within 8 to 128.',
+    clickAddress:
+      "Only `http:` and `https:` addresses; a tooltip or a link target is dropped, approximated.",
+    steps: "Each step plays once, after the steps before it; Mermaid loops them.",
+    lanes: "Lanes are groups in the flow, not bands across the sheet.",
+    kanbanDetails:
+      "The values present, joined by ` · ` in this order; the ticket's address comes from `config.kanban.ticketBaseUrl`.",
+    agentflowMeta: "Reported once for each element.",
   },
 };
 

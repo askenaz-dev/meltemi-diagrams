@@ -1,0 +1,36 @@
+language "0.2"
+
+// Imported from architecture-align.mmd (mermaid) by meltemi-diagrams.
+
+diagram architecture_align: flow {
+  layout auto
+
+  group api "API" {
+    node db1 "Primary"
+    node db2 "Replica"
+    node db3 "Archive"
+    node app "App"
+    node cache "Cache"
+  }
+  node web "Web"
+
+  web -> app as e1
+  app -- db1 as e2
+  app -- cache as e3
+
+  placement {
+    route e1 from web.east to app.west
+    route e2 from app.east to db1.west
+    route e3 from app.south to cache.north
+    column db1, db2, db3
+    row app, db1
+  }
+
+  style api { icon "tabler:cloud" }
+  style db1 { icon "tabler:database" }
+  style db2 { icon "tabler:database" }
+  style db3 { icon "tabler:database" }
+  style web { icon "tabler:world" }
+  style app { icon "tabler:server" }
+  style cache { icon "tabler:device-floppy" }
+}

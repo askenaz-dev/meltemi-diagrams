@@ -1,0 +1,12 @@
+sequenceDiagram
+    %% Mermaid 11.13 to 12.4: aliases, half arrows, central connections and numbering
+    autonumber 1.1 0.1
+    participant API@{ "type": "boundary", "alias": "Public API" }
+    participant DB@{ "type": "database" } as Orders
+    actor Alice
+    Alice->>()API: Place order
+    API-|\DB: Write
+    DB--|/API: Written
+    API//-Alice: Accepted
+    Alice-xDB: Lost
+    API()->>()DB: Sync

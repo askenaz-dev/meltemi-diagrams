@@ -31,6 +31,10 @@ export interface SheetElement {
   /** Free compositions: centre, relative to the parent group's interior. */
   place?: { x: number; y: number };
   size?: { w: number; h: number };
+  /** Written `url "…"` in the element's block. */
+  url?: string;
+  /** A group's list statements, already written (`layout row`, `spacing 24`, `align stretch`). */
+  list?: string[];
 }
 
 export interface SheetRelation {
@@ -57,6 +61,12 @@ export interface FlowSheet {
   direction?: string;
   /** `auto` writes `layout auto`; free compositions leave it out (manual by default). */
   layout?: "auto";
+  /** A free composition's `preset` (`board`). */
+  preset?: string;
+  /** A built-in theme the source's look or theme asks for. */
+  theme?: string;
+  /** `row a, b` and `column a, b`, written in the `placement` block. */
+  constraints?: { kind: "row" | "column"; members: string[] }[];
   elements: SheetElement[];
   relations: SheetRelation[];
   classDefs: { id: string; props: Props }[];
@@ -114,6 +124,8 @@ export type SeqEvent =
       twoWay?: boolean;
       async: boolean;
       label?: string;
+      /** Written `as <id>`: a message is named only when a style needs it. */
+      id?: string;
       comments: string[];
     }
   | {
@@ -144,6 +156,8 @@ export interface SequenceSheet {
   id: string;
   title?: string;
   description?: string;
+  /** A built-in theme the source's look or theme asks for. */
+  theme?: string;
   autonumber: number | null;
   participants: (SeqParticipant | SeqGroup)[];
   events: SeqEvent[];
@@ -345,7 +359,9 @@ function printElement(out: Out, el: SheetElement): void {
   out.comments(el.comments);
   const head = `${el.kind} ${el.id}${labelPart(el.id, el.label)}`;
   const inner: string[] = [];
+  for (const line of el.list ?? []) inner.push(line);
   if (el.description !== undefined) inner.push(`description ${quoteString(el.description)}`);
+  if (el.url !== undefined) inner.push(`url ${quoteString(el.url)}`);
   if (el.classes.length > 0) inner.push(`class ${el.classes.join(", ")}`);
   if (el.children.length === 0) {
     if (inner.length === 0) out.line(head);
@@ -395,6 +411,8 @@ function printFlow(out: Out, sheet: FlowSheet): void {
   out.open(`diagram ${sheet.id}: ${sheet.type}`);
   if (sheet.title !== undefined) out.line(`title ${quoteString(sheet.title)}`);
   if (sheet.description !== undefined) out.line(`description ${quoteString(sheet.description)}`);
+  if (sheet.theme !== undefined) out.line(`theme ${quoteString(sheet.theme)}`);
+  if (sheet.preset !== undefined) out.line(`preset ${sheet.preset}`);
   if (sheet.direction !== undefined) out.line(`direction ${sheet.direction}`);
   if (sheet.layout !== undefined) out.line(`layout ${sheet.layout}`);
   if (sheet.classDefs.length > 0 || sheet.rules.length > 0) {
@@ -415,6 +433,7 @@ function printFlow(out: Out, sheet: FlowSheet): void {
   for (const route of sheet.routes) {
     placed.push(`route ${route.relation} from ${route.from} to ${route.to}`);
   }
+  for (const c of sheet.constraints ?? []) placed.push(`${c.kind} ${c.members.join(", ")}`);
   if (placed.length > 0) {
     out.blank();
     out.open("placement");
@@ -448,6 +467,7 @@ function printEvent(out: Out, event: SeqEvent): void {
     case "message": {
       let text = `${event.from} ${event.twoWay ? "<" : ""}${event.dashed ? "-->" : "->"} ${event.to}`;
       if (event.label !== undefined && event.label !== "") text += `: ${quoteString(event.label)}`;
+      if (event.id !== undefined) text += ` as ${event.id}`;
       if (event.async) text += " { kind async }";
       out.line(text);
       return;
@@ -501,6 +521,7 @@ function printSequence(out: Out, sheet: SequenceSheet): void {
   out.open(`diagram ${sheet.id}: sequence`);
   if (sheet.title !== undefined) out.line(`title ${quoteString(sheet.title)}`);
   if (sheet.description !== undefined) out.line(`description ${quoteString(sheet.description)}`);
+  if (sheet.theme !== undefined) out.line(`theme ${quoteString(sheet.theme)}`);
   if (sheet.autonumber !== null) {
     out.line(sheet.autonumber === 1 ? "autonumber" : `autonumber ${sheet.autonumber}`);
   }

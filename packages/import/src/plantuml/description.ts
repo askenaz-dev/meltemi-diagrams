@@ -1,6 +1,7 @@
 import type { Span } from "@meltemi/diagrams-language";
 import type { FrontContext } from "../front.js";
 import { IdMap } from "../ids.js";
+import { USE_CASE_ELEMENTS } from "../usecase-elements.js";
 import { messages } from "../messages/index.js";
 import type { SourceLine } from "../report.js";
 import { cssValue, emptyFlowSheet, type FlowSheet, type SheetElement } from "../writer.js";
@@ -21,7 +22,7 @@ import {
 export const DESCRIPTION_KINDS: Readonly<Record<string, { kind: string; shape?: string }>> = {
   component: { kind: "node" },
   node: { kind: "node" },
-  rectangle: { kind: "node" },
+  rectangle: USE_CASE_ELEMENTS.rectangle,
   card: { kind: "node", shape: "document" },
   agent: { kind: "node" },
   artifact: { kind: "node" },
@@ -44,9 +45,9 @@ export const DESCRIPTION_KINDS: Readonly<Record<string, { kind: string; shape?: 
   queue: { kind: "data" },
   interface: { kind: "node", shape: "circle" },
   circle: { kind: "node", shape: "circle" },
-  actor: { kind: "node", shape: "person" },
+  actor: USE_CASE_ELEMENTS.actor,
   person: { kind: "node", shape: "person" },
-  usecase: { kind: "node", shape: "ellipse" },
+  usecase: USE_CASE_ELEMENTS.usecase,
 };
 
 /** Containers that map to groups without losing anything. */

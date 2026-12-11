@@ -14,7 +14,8 @@ mdg import README.md                    # every ```mermaid and ```plantuml block
 ````
 
 - Mermaid `flowchart`/`graph`, `sequenceDiagram`, `C4Context`/`C4Container`/`C4Component`/
-  `C4Dynamic`, `architecture-beta`, `block-beta` and `gantt`; PlantUML component, deployment, use case,
+  `C4Dynamic`, `architecture-beta`, `block-beta`, `gantt`, `kanban`, `swimlane-beta`, `agentflow` and
+  `usecase-beta` (Mermaid up to 12.4); PlantUML component, deployment, use case,
   sequence and C4-PlantUML diagrams, with `!define`, `!procedure`, `!function`, variables,
   conditionals, loops and local `!include` files. Other types are refused.
 - Read every finding: `import.approximated` (kept with another drawing), `import.unsupported-construct`
@@ -32,6 +33,14 @@ mdg import README.md                    # every ```mermaid and ```plantuml block
   and flags, and PlantUML clouds, hexagons, actors, use cases, interfaces and files become nodes
   (or boxes) with `style <id> { shape … }`; mirrored Mermaid forms are drawn as the nearest shape
   and reported. Mermaid `block:` groups become untitled groups.
+- A Mermaid `kanban` becomes a free board: a `board` group of column lists holding `sticky` cards
+  ([free.md](free.md)); a card's ticket, assignee and priority are in its `description`, which the
+  card does not draw. `swimlane-beta` lanes become groups, not bands. `agentflow` `flow` blocks
+  become groups and its `global` nodes stay outside them. `usecase-beta` draws like a PlantUML use
+  case diagram: actors `shape person`, use cases `shape ellipse`, boundaries as groups.
+- A Mermaid icon (`@{ icon: "pack:name" }`, `fa:fa-name` in a label) is kept only when the project
+  has the pack, or for `tabler`; otherwise the finding names it: add the pack and import again.
+  `config.look: handDrawn` and `config.theme: dark` set the `sketch` and `dark` themes.
 - `docs/import/mermaid.md` and `docs/import/plantuml.md` in the repository list what each construct
   becomes.
 
