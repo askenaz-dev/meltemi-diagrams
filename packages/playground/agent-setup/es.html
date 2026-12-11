@@ -39,61 +39,140 @@
 
       <h2>Un prompt</h2>
       <p>
-        Pega esto en tu agente de programación, en tu proyecto. El agente lee el
+        Pega el prompt en tu agente de programación. El agente lee el
         <a href="../../agent-setup/prompt.md">prompt de configuración</a> e instala la skill para sí
-        mismo en el proyecto seleccionado. Elige un flujo sencillo o el ejemplo de secuencia, lo
-        valida hasta que no queda ningún diagnóstico, exporta el SVG y te dice dónde quedó. Sólo
-        instala para otros agentes si lo pides explícitamente y sólo pregunta si un bloqueo real
-        necesita tu decisión. El prompt está en inglés, el idioma en que el agente lee la guía; el
-        agente te responde en el tuyo.
+        mismo, en este proyecto o en todos, según elijas abajo. Elige un flujo sencillo o el ejemplo
+        de secuencia, lo valida hasta que no queda ningún diagnóstico, exporta el SVG y te dice
+        dónde quedó. Sólo instala para otros agentes si lo pides explícitamente y sólo pregunta si
+        un bloqueo real necesita tu decisión. El prompt está en inglés, el idioma en que el agente
+        lee la guía; el agente te responde en el tuyo.
       </p>
-      <div class="prompt-box">
-        <button
-          class="copy-prompt"
-          type="button"
-          aria-label="Copiar prompt"
-          title="Copiar prompt"
-          data-copy-prompt
-          data-copied="Prompt copiado"
-          data-copy-failed="No se pudo copiar. El prompt está seleccionado; cópialo manualmente."
-          hidden
-        >
-          <svg
-            class="icon-copy"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.75"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-            focusable="false"
+      <fieldset class="scope">
+        <legend>Instalar la skill para</legend>
+        <div class="scope-options">
+          <label><input type="radio" name="scope" value="project" checked />Este proyecto</label>
+          <label><input type="radio" name="scope" value="user" />Todos mis proyectos</label>
+        </div>
+      </fieldset>
+      <div class="scope-panel" data-scope="project">
+        <p>
+          La skill va a las carpetas del propio proyecto, junto a su código, y nada cambia fuera del
+          proyecto.
+        </p>
+        <div class="prompt-box">
+          <button
+            class="copy-prompt"
+            type="button"
+            aria-label="Copiar prompt"
+            title="Copiar prompt"
+            data-copy-prompt
+            data-copied="Prompt copiado"
+            data-copy-failed="No se pudo copiar. El prompt está seleccionado; cópialo manualmente."
+            hidden
           >
-            <rect x="9" y="9" width="11" height="11" rx="2" />
-            <path d="M15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" />
-          </svg>
-          <svg
-            class="icon-copied"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-            focusable="false"
+            <svg
+              class="icon-copy"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect x="9" y="9" width="11" height="11" rx="2" />
+              <path d="M15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" />
+            </svg>
+            <svg
+              class="icon-copied"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+          </button>
+          <pre
+            class="prompt"
+          ><code>Set up Meltemi Diagrams in this project so you can draw diagrams as code, and prove it works — you'll need terminal access on this machine and Node 22.12 or later. First read https://diagrams.meltemi.dev/agent-setup/prompt.md and follow it. Install the meltemi-diagrams skill for yourself, the agent running this conversation, in this project only, using `npx @meltemi/diagrams-cli@latest skill install --agent &lt;names&gt;` with your own agent name (codex for Codex, claude for Claude Code). Use the current agent by default; install for other agents only if I explicitly request them. Choose a simple project flow yourself, or use the sequence example if none is available. Continue through writing the example, validating it until no diagnostic remains, and exporting the SVG; don't stop to ask which agents I use, which flow to draw, or whether to continue. Show me the validation's last line, the SVG path and the skill folder. Ask only if a real blocker needs my decision, such as several repositories with no project selected. Never sign in to the cloud, never print or commit a token, never overwrite existing work, and don't commit or change my project's configuration beyond the skill folders without asking me first.</code></pre>
+          <p class="copy-status" role="status"></p>
+        </div>
+      </div>
+      <div class="scope-panel" data-scope="user">
+        <p>
+          La skill va a tus propias carpetas (<code>~/.claude/skills</code>,
+          <code>~/.agents/skills</code>), así que todo proyecto la tiene; el agente lo demuestra en
+          el proyecto que tienes abierto. Cuando actualices la línea de comandos,
+          <code>mdg skill update --user</code> actualiza esa copia.
+        </p>
+        <div class="prompt-box">
+          <button
+            class="copy-prompt"
+            type="button"
+            aria-label="Copiar prompt"
+            title="Copiar prompt"
+            data-copy-prompt
+            data-copied="Prompt copiado"
+            data-copy-failed="No se pudo copiar. El prompt está seleccionado; cópialo manualmente."
+            hidden
           >
-            <path d="m5 12 4 4L19 6" />
-          </svg>
-        </button>
-        <pre
-          class="prompt"
-        ><code>Set up Meltemi Diagrams in this project so you can draw diagrams as code, and prove it works — you'll need terminal access on this machine and Node 22.12 or later. First read https://diagrams.meltemi.dev/agent-setup/prompt.md and follow it. Install the meltemi-diagrams skill for yourself, the agent running this conversation, in this project only, using `npx @meltemi/diagrams-cli@latest skill install --agent &lt;names&gt;` with your own agent name (codex for Codex, claude for Claude Code). Use the current agent by default; install for other agents only if I explicitly request them. Choose a simple project flow yourself, or use the sequence example if none is available. Continue through writing the example, validating it until no diagnostic remains, and exporting the SVG; don't stop to ask which agents I use, which flow to draw, or whether to continue. Show me the validation's last line, the SVG path and the skill folder. Ask only if a real blocker needs my decision, such as several repositories with no project selected. Never sign in to the cloud, never print or commit a token, never overwrite existing work, and don't commit or change my project's configuration beyond the skill folders without asking me first.</code></pre>
-        <p class="copy-status" role="status"></p>
+            <svg
+              class="icon-copy"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect x="9" y="9" width="11" height="11" rx="2" />
+              <path d="M15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" />
+            </svg>
+            <svg
+              class="icon-copied"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+          </button>
+          <pre
+            class="prompt"
+          ><code>Set up Meltemi Diagrams for every project on this machine so you can draw diagrams as code, and prove it works — you'll need terminal access on this machine and Node 22.12 or later. First read https://diagrams.meltemi.dev/agent-setup/prompt.md and follow it. Install the meltemi-diagrams skill for yourself, the agent running this conversation, in my own folders for every project, using `npx @meltemi/diagrams-cli@latest skill install --user --agent &lt;names&gt;` with your own agent name (codex for Codex, claude for Claude Code). Use the current agent by default; install for other agents only if I explicitly request them. Prove it in the project you are in, or in a new temporary folder if you are in none: choose a simple project flow yourself, or use the sequence example if none is available. Continue through writing the example, validating it until no diagnostic remains, and exporting the SVG; don't stop to ask which agents I use, which flow to draw, or whether to continue. Show me the validation's last line, the SVG path and the skill folder. Ask only if a real blocker needs my decision. Never sign in to the cloud, never print or commit a token, never overwrite existing work, and don't commit or change any project's configuration without asking me first.</code></pre>
+          <p class="copy-status" role="status"></p>
+        </div>
+        <p>
+          Con Claude Code o Codex, el plugin también pone la skill en todos tus proyectos, añade
+          herramientas MCP que validan y previsualizan tus diagramas, y se actualiza desde su
+          marketplace. En Claude Code:
+        </p>
+        <pre><code>/plugin marketplace add askenaz-dev/meltemi-diagrams
+/plugin install meltemi-diagrams@meltemi</code></pre>
+        <p>En Codex, y después abre una sesión nueva:</p>
+        <pre><code>codex plugin marketplace add askenaz-dev/meltemi-diagrams
+codex plugin add meltemi-diagrams@meltemi</code></pre>
       </div>
       <p>
         El prompt de configuración necesita la línea de comandos 1.10.0 o posterior; un agente que

@@ -5071,7 +5071,12 @@ const tests: Test[] = [
       ] as const) {
         await page.goto(new URL(path, url).href);
         assert.equal((await page.locator("h1").textContent())?.trim(), heading);
-        const oneLiner = (await page.locator("pre.prompt code").textContent()) ?? "";
+        // This project is chosen by default: its prompt shows, the other one does not.
+        const projectPanel = page.locator('.scope-panel[data-scope="project"]');
+        const userPanel = page.locator('.scope-panel[data-scope="user"]');
+        assert.equal(await projectPanel.isVisible(), true);
+        assert.equal(await userPanel.isVisible(), false);
+        const oneLiner = (await projectPanel.locator("pre.prompt code").textContent()) ?? "";
         assert.match(oneLiner, /^Set up Meltemi Diagrams in this project/);
         assert.match(oneLiner, /https:\/\/diagrams\.meltemi\.dev\/agent-setup\/prompt\.md/);
         const spanish = path.startsWith("es/");
@@ -5097,7 +5102,7 @@ const tests: Test[] = [
             value: Promise.reject.bind(Promise, new Error("clipboard denied by the test")),
           });
         });
-        await page.locator("[data-copy-prompt]").click();
+        await copy.click();
         await until(
           page,
           "the refused copy selects the whole prompt",
@@ -5122,6 +5127,54 @@ const tests: Test[] = [
             document.querySelector("[data-copy-prompt]")?.getAttribute("data-state") === "copied",
         );
         assert.equal(await page.evaluate(() => navigator.clipboard.readText()), oneLiner);
+        // All my projects: the choice swaps the prompt, which its own button copies.
+        const everyProject = page.getByRole("radio", {
+          name: spanish ? "Todos mis proyectos" : "All my projects",
+        });
+        const thisProject = page.getByRole("radio", {
+          name: spanish ? "Este proyecto" : "This project",
+        });
+        assert.equal(await thisProject.isChecked(), true);
+        await everyProject.click();
+        assert.equal(await everyProject.isChecked(), true);
+        assert.equal(await projectPanel.isVisible(), false);
+        assert.equal(await userPanel.isVisible(), true);
+        const userLiner = (await userPanel.locator("pre.prompt code").textContent()) ?? "";
+        assert.match(userLiner, /^Set up Meltemi Diagrams for every project/);
+        assert.match(userLiner, /skill install --user --agent <names>/);
+        const userCopy = userPanel.getByRole("button", { name: copyLabel, exact: true });
+        assert.equal(await userCopy.isVisible(), true);
+        assert.equal(await page.getByRole("button", { name: copyLabel, exact: true }).count(), 1);
+        await userCopy.click();
+        await until(
+          page,
+          "the every-project prompt was copied",
+          () =>
+            document
+              .querySelector('.scope-panel[data-scope="user"] [data-copy-prompt]')
+              ?.getAttribute("data-state") === "copied",
+        );
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), userLiner);
+        assert.equal(await userPanel.getByRole("status").textContent(), copiedLabel);
+        assert.match(
+          (await userPanel.locator("pre").nth(1).textContent()) ?? "",
+          /^\/plugin marketplace add askenaz-dev\/meltemi-diagrams/,
+        );
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+          false,
+          `${path} with every project chosen scrolls sideways at 375 pixels`,
+        );
+        await page.screenshot({
+          path: join(output, picture.replace(".png", "-user.png")),
+          fullPage: true,
+        });
+        // The radios move with the arrow keys, as a native group does.
+        await everyProject.focus();
+        await page.keyboard.press("ArrowLeft");
+        assert.equal(await thisProject.isChecked(), true);
+        assert.equal(await projectPanel.isVisible(), true);
+        assert.equal(await userPanel.isVisible(), false);
         const address = await page
           .locator('main a[href$="prompt.md"]')
           .first()
@@ -5163,8 +5216,8 @@ const tests: Test[] = [
             `${path} holds only its copy module`,
           );
           assert.ok((await page.locator("script").getAttribute("src"))?.endsWith("copy-prompt.js"));
-          const buttonBox = await page.locator("[data-copy-prompt]").boundingBox();
-          const promptBox = await page.locator("pre.prompt").boundingBox();
+          const buttonBox = await projectPanel.locator("[data-copy-prompt]").boundingBox();
+          const promptBox = await projectPanel.locator("pre.prompt").boundingBox();
           assert.ok(buttonBox && promptBox);
           assert.ok(
             buttonBox.x >= promptBox.x &&
@@ -5193,12 +5246,24 @@ const tests: Test[] = [
         const page = await plain.newPage();
         for (const path of ["agent-setup/", "es/agent-setup/"]) {
           await page.goto(new URL(path, url).href);
-          assert.equal(await page.locator("pre.prompt code").isVisible(), true);
+          const project = page.locator('.scope-panel[data-scope="project"] pre.prompt code');
+          const user = page.locator('.scope-panel[data-scope="user"] pre.prompt code');
+          assert.equal(await project.isVisible(), true);
           assert.match(
-            (await page.locator("pre.prompt code").textContent()) ?? "",
-            /^Set up Meltemi Diagrams/,
+            (await project.textContent()) ?? "",
+            /^Set up Meltemi Diagrams in this project/,
           );
-          assert.equal(await page.locator("[data-copy-prompt]").isVisible(), false);
+          assert.equal(await user.isVisible(), false);
+          assert.equal(await page.locator("[data-copy-prompt]").first().isVisible(), false);
+          // The choice is the stylesheet's: it works with JavaScript off too.
+          await page.locator('.scope input[value="user"]').check();
+          assert.equal(await user.isVisible(), true);
+          assert.equal(await project.isVisible(), false);
+          assert.match(
+            (await user.textContent()) ?? "",
+            /^Set up Meltemi Diagrams for every project/,
+          );
+          assert.equal(await page.locator("[data-copy-prompt]").last().isVisible(), false);
         }
       } finally {
         await plain.close();

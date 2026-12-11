@@ -84,6 +84,63 @@ describe("the agent setup page", () => {
     expect(prompt).toContain("https://diagrams.meltemi.dev/agent-setup/prompt.md");
   });
 
+  // The choice of where the skill goes: this project (the default) or every project, each with its
+  // own prompt, and the plugin's commands beside the second (change agent-setup-scope).
+  it.each(Object.entries(PAGES))(
+    "%s offers this project by default and every project, each with its own prompt",
+    (_, html) => {
+      const radios = [
+        ...html.matchAll(/<input type="radio" name="scope" value="(\w+)"([^>]*)\/>/g),
+      ];
+      expect(radios.map((m) => m[1])).toEqual(["project", "user"]);
+      expect(radios[0]![2]).toContain("checked");
+      expect(radios[1]![2]).not.toContain("checked");
+      expect(html).toMatch(/<fieldset class="scope">\s*<legend>[^<]+<\/legend>/);
+      const panel = (scope: string) => {
+        const start = html.indexOf(`<div class="scope-panel" data-scope="${scope}">`);
+        expect(start, `the ${scope} panel`).toBeGreaterThan(0);
+        const next = html.indexOf('<div class="scope-panel"', start + 1);
+        return html.slice(start, next > 0 ? next : html.indexOf("</main>"));
+      };
+      const project = panel("project");
+      const user = panel("user");
+      for (const part of [project, user]) {
+        expect(part.match(/<div class="prompt-box">/g)).toHaveLength(1);
+        expect(part.match(/data-copy-prompt/g)).toHaveLength(1);
+      }
+      const [projectPrompt] = codeBlocks(project);
+      const [userPrompt, claude, codex] = codeBlocks(user);
+      expect(projectPrompt).toMatch(/^Set up Meltemi Diagrams in this project /);
+      expect(projectPrompt).toContain("in this project only");
+      expect(projectPrompt).toContain("skill install --agent <names>");
+      expect(userPrompt).toMatch(/^Set up Meltemi Diagrams for every project /);
+      expect(userPrompt).toContain("skill install --user --agent <names>");
+      expect(userPrompt).toContain("https://diagrams.meltemi.dev/agent-setup/prompt.md");
+      expect(userPrompt).toContain("in a new temporary folder if you are in none");
+      expect(userPrompt).not.toContain("in this project only");
+      expect(claude).toBe(
+        "/plugin marketplace add askenaz-dev/meltemi-diagrams\n/plugin install meltemi-diagrams@meltemi",
+      );
+      expect(codex).toBe(
+        "codex plugin marketplace add askenaz-dev/meltemi-diagrams\ncodex plugin add meltemi-diagrams@meltemi",
+      );
+      expect(user).toContain("<code>mdg skill update --user</code>");
+    },
+  );
+
+  it("hides the prompt not chosen with the stylesheet alone, and keeps it still for reduced motion", () => {
+    const css = read("../agent-setup/agent-setup.css");
+    expect(css).toContain(
+      'main:has(.scope input[value="user"]:checked) .scope-panel[data-scope="project"]',
+    );
+    expect(css).toContain(
+      'main:has(.scope input[value="project"]:checked) .scope-panel[data-scope="user"]',
+    );
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.scope-panel \{\s*animation: none;/,
+    );
+  });
+
   it.each(Object.entries(PAGES))(
     "%s lists the command line's agents and folders",
     async (_, html) => {
