@@ -26,6 +26,12 @@ Every package of Meltemi Diagrams, the CLI and the VS Code extension share one v
   match their mark and that are older than the command line, names a copy that was changed and
   leaves it, never replaces a newer one, and with `--check` and `--json` reports without writing.
   `doctor` points to it for an older copy.
+- The agent setup page asks where the skill goes: **This project**, the default, or **All my
+  projects**, each with its own prompt and copy button. The second installs into the person's own
+  folders with `skill install --user`, says that `mdg skill update --user` updates that copy, and
+  gives the plugin's commands for Claude Code and Codex. The choice works without JavaScript. The
+  setup prompt says what `--user` writes and where a `--user` install outside any project draws its
+  proof, and the agents guide holds the second prompt.
 
 ### Delivery
 

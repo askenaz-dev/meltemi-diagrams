@@ -94,8 +94,19 @@ Paste this into your coding agent, in your project:
 Set up Meltemi Diagrams in this project so you can draw diagrams as code, and prove it works — you'll need terminal access on this machine and Node 22.12 or later. First read https://diagrams.meltemi.dev/agent-setup/prompt.md and follow it. Install the meltemi-diagrams skill for yourself, the agent running this conversation, in this project only, using `npx @meltemi/diagrams-cli@latest skill install --agent <names>` with your own agent name (codex for Codex, claude for Claude Code). Use the current agent by default; install for other agents only if I explicitly request them. Choose a simple project flow yourself, or use the sequence example if none is available. Continue through writing the example, validating it until no diagnostic remains, and exporting the SVG; don't stop to ask which agents I use, which flow to draw, or whether to continue. Show me the validation's last line, the SVG path and the skill folder. Ask only if a real blocker needs my decision, such as several repositories with no project selected. Never sign in to the cloud, never print or commit a token, never overwrite existing work, and don't commit or change my project's configuration beyond the skill folders without asking me first.
 ```
 
-The [agent setup page](https://diagrams.meltemi.dev/agent-setup/) shows the same prompt with a copy
-button at its top right.
+For every project instead, paste this one. The agent installs the skill in your own folders with
+`--user` (`~/.claude/skills`, `~/.agents/skills`) and proves it in the project you have open, or in
+a new temporary folder when you are in none; after you update the command line,
+`mdg skill update --user` updates that copy. With Claude Code or Codex, the plugin
+([Claude Code](#claude-code), [Codex](#codex)) is the other way to have it in every project.
+
+```text
+Set up Meltemi Diagrams for every project on this machine so you can draw diagrams as code, and prove it works — you'll need terminal access on this machine and Node 22.12 or later. First read https://diagrams.meltemi.dev/agent-setup/prompt.md and follow it. Install the meltemi-diagrams skill for yourself, the agent running this conversation, in my own folders for every project, using `npx @meltemi/diagrams-cli@latest skill install --user --agent <names>` with your own agent name (codex for Codex, claude for Claude Code). Use the current agent by default; install for other agents only if I explicitly request them. Prove it in the project you are in, or in a new temporary folder if you are in none: choose a simple project flow yourself, or use the sequence example if none is available. Continue through writing the example, validating it until no diagnostic remains, and exporting the SVG; don't stop to ask which agents I use, which flow to draw, or whether to continue. Show me the validation's last line, the SVG path and the skill folder. Ask only if a real blocker needs my decision. Never sign in to the cloud, never print or commit a token, never overwrite existing work, and don't commit or change any project's configuration without asking me first.
+```
+
+The [agent setup page](https://diagrams.meltemi.dev/agent-setup/) shows both prompts, with a choice
+between this project and all your projects, a copy button at the top right of each, and the
+plugin's commands beside the second.
 
 The agent reads the setup prompt at `https://diagrams.meltemi.dev/agent-setup/prompt.md` and
 follows it: it checks Node and the command line's version, installs the skill for the current agent

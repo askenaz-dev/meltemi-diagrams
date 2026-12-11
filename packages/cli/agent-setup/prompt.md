@@ -45,9 +45,10 @@ for every folder. `claude` writes `.claude/skills/meltemi-diagrams/`; every othe
 `.agents/skills/meltemi-diagrams/`, the cross-agent folder those agents read. The command writes
 skill folders and nothing else: it never edits `AGENTS.md`, `CLAUDE.md` or any other file of the
 project. A copy already there is kept and the command says so; add `--force` only if the person
-asks you to replace it, and `--user` (the person's own folders, for every project) only if they
-ask for that. If installation reports an existing copy, read its `SKILL.md` and continue with it
-when usable; that report alone is not a blocker. Then read the installed `SKILL.md` before drawing.
+asks you to replace it, and `--user` only if they ask for every project: it writes their own
+folders (`~/.claude/skills`, `~/.agents/skills`) instead of the project's. If installation reports
+an existing copy, read its `SKILL.md` and continue with it when usable; that report alone is not a
+blocker. Then read the installed `SKILL.md` before drawing.
 
 ## Prove it
 
@@ -58,7 +59,8 @@ when usable; that report alone is not a blocker. Then read the installed `SKILL.
    `npx @meltemi/diagrams-cli@latest init --template sequence` in a temporary folder and copy only
    its `diagrams/sign-in.meltemi` into the project. Do not copy its `project.json` or initialize
    over the person's project. Use unused filenames for both the source and SVG; never overwrite
-   existing work. Creating these example files is part of this setup request.
+   existing work. Creating these example files is part of this setup request. After a `--user`
+   install outside any project, draw in a new temporary folder and report its path.
 2. Run `mdg validate diagrams/<name>.meltemi` (or the `npx` form) and fix every diagnostic it
    reports until its last line reads `Checked 1 file: 0 errors, 0 warnings.`.
 3. Run `mdg export diagrams/<name>.meltemi`, which writes `diagrams/<name>.svg` beside the source.
@@ -89,6 +91,7 @@ After completing the proof, suggest requests such as "draw the checkout service 
 `docs/architecture.md` as a flow diagram", "convert `diagrams/billing.mmd` and keep its layout",
 "add a C4 container view of the shop". The installed skill holds the workflow, a template, the
 rules and references for the language, layout, themes, C4, sequence diagrams, free compositions,
-stories and converting. The documentation is at
+stories and converting. After the command line is updated, `mdg skill update` (with `--user` for
+the person's own folders) updates the copy. The documentation is at
 https://github.com/askenaz-dev/meltemi-diagrams/blob/main/docs/agents.md, and
 `npx @meltemi/diagrams-cli@latest skill prompt` prints this text.

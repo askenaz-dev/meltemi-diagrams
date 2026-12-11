@@ -142,6 +142,102 @@ pre {
   overflow-wrap: anywhere;
 }
 
+/* Where the skill goes: two choices, and only the chosen one's prompt is shown. The radios and
+   :has() do it without a script, so the choice works with JavaScript off too; a browser without
+   :has() shows both. */
+.scope {
+  min-width: 0;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.scope legend {
+  margin-bottom: 0.375rem;
+  padding: 0;
+  color: var(--pg-muted);
+  font-size: 0.875rem;
+}
+
+.scope-options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: var(--pg-surface);
+  border: 1px solid var(--pg-border);
+  border-radius: 8px;
+}
+
+.scope-options label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 6px;
+  color: var(--pg-muted);
+  font-size: 0.9375rem;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+/* The radio stays in the page, focusable and moved with the arrow keys, over its whole label. */
+.scope-options input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.scope-options label:hover {
+  color: var(--pg-fg);
+}
+
+.scope-options label:has(input:checked) {
+  background: var(--pg-bg);
+  color: var(--pg-fg);
+  font-weight: 500;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 0 0 1px var(--pg-border);
+}
+
+.scope-options label:has(input:focus-visible) {
+  outline: 2px solid var(--pg-focus);
+  outline-offset: 2px;
+}
+
+main:has(.scope input[value="user"]:checked) .scope-panel[data-scope="project"],
+main:has(.scope input[value="project"]:checked) .scope-panel[data-scope="user"] {
+  display: none;
+}
+
+.scope-panel {
+  animation: scope-in 180ms ease-out;
+}
+
+@keyframes scope-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scope-options label {
+    transition: none;
+  }
+
+  .scope-panel {
+    animation: none;
+  }
+}
+
 /* One click selects the whole prompt, ready to copy. */
 .prompt code {
   user-select: all;

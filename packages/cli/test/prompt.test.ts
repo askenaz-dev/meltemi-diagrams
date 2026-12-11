@@ -30,6 +30,10 @@ const REQUIRED: Record<string, string> = {
   "stopping when Node is missing": "If it is missing or older",
   "the template when there is no code": "--template sequence",
   "the command that prints the prompt": "skill prompt",
+  "--user when every project is asked for": "`--user` only if they ask for every project",
+  "the user folders --user writes": "(`~/.claude/skills`, `~/.agents/skills`)",
+  "where a --user install proves it outside a project": "draw in a new temporary folder",
+  "updating a copy": "`mdg skill update` (with `--user`",
 };
 
 /** The never-rules, each by its distinctive phrase, as the `## Never` section holds them. */
