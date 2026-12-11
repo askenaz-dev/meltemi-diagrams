@@ -39,11 +39,26 @@ Every package of Meltemi Diagrams, the CLI and the VS Code extension share one v
 
 ### Import
 
+- The web app's import dialog checks the source as you paste or type, with the importer itself:
+  it says whether it imports completely, in part (with each finding's line, which selects it) or
+  not at all (with the reason), shows a picture of the result, and names the new file after the
+  source (`imported-sequence`, the diagram's title, or the file's name) until you type a name.
+  **Import** looks unavailable while nothing can be imported and a press moves to the reason. A file
+  dropped on the dialog is read, and a mermaid.live link is decoded in the browser.
+- A pasted source no longer claims a file: its sheet's header names only the format, and its
+  diagram takes the dialog's name. `importText` takes `name` for a source without a file,
+  `ImportedDiagram` gives the `title` its source names it with, and `suggestedName` proposes the
+  name of the file to create.
 - The browser closes the Mermaid, PlantUML or Markdown import dialog when the new file opens,
   including conversions with findings. The status bar provides the report and its download.
 
 ### Canvas
 
+- A numbered message's disc is no longer painted over: the selection and hover outlines leave a
+  hole for it, as they do for its tags, and a `trace` or `flow` passes under it in the canvas, the
+  animated SVG, the players, the videos and a story's `trace`. In the SVG the disc and its digits
+  are a `<g data-role="number">` after the message's label; a still picture paints the same pixels.
+- Dragging a sequence message moves its label once, with its arrow, instead of twice as far.
 - Connector ends have larger drag targets and a preview that keeps existing bends visible.
   On flow, free and C4 diagrams, the connector menu can change either endpoint with a searchable
   list. Reconnecting an imported or anonymous arrow keeps it selected.
@@ -145,6 +160,17 @@ meltemi-diagrams@meltemi`, or `codex plugin marketplace add` and `codex plugin a
   on cyan measured 3.68 to 1. A colour written in a style is kept, and reported.
 - An exported SVG with a title and no link carries `role="img"`, so assistive technology names it
   by its `<title>` and describes it by its `<desc>`. The canvas and the player draw without it.
+- The web app's export dialog is laid out around a preview of the picture, drawn again after each
+  change, with the output's size under it. The formats are one group in three clusters (picture,
+  page, video) moved through with the arrows; the less used options sit in **More options**, which
+  counts what is set and opens on a refused value; the profiles and the catalog are views of their
+  own; the main button names its work (**Export SVG**, **Record MP4**); **Copy image** puts the PNG
+  on the clipboard; and the format, the font policy, the scale, the effects and the player's options
+  are remembered in the browser. On a narrow screen it fills it in one column, and on a touch screen
+  its controls are 44 px tall.
+- Everyone sees the **Meltemi branding** switch, on at each opening. It works for an entitled
+  account and in a local workspace; anybody else sees it locked, with how to get the permission:
+  signing in, an administrator, or a donation where the service takes them.
 
 ### Local workspace
 

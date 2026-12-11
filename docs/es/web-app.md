@@ -26,7 +26,7 @@ No hace falta compilar el código fuente.
 | Código    | Resaltado, números de línea, diagnósticos subrayados y listados con sus líneas y correcciones rápidas, autocompletado, información al pasar el puntero, formato, cambio de nombre e ir a la definición entre archivos; el panel se pliega en un riel para darle el ancho al lienzo ([el panel del código](#el-panel-del-código)).                                                                                                                                   |
 | Lienzo    | El lienzo de VS Code: paleta y herramienta de relación, selección, movimientos, rutas, etiquetas, la barra de estilo y el inspector, el panel del tema, minimapa, cuadrícula y ajuste a la cuadrícula, acciones de disposición, herramientas de secuencia y C4, efectos e historias con su línea de tiempo. Cada gesto es una edición del texto. El panel de propiedades se pliega en un riel como el código ([el panel de propiedades](#el-panel-de-propiedades)). |
 | Deshacer  | Un historial por archivo para lo que escribes, las ediciones del lienzo, las correcciones, el formato y los cambios de nombre, y los movimientos de archivos con las importaciones que los siguen; Ctrl+Z, Ctrl+Mayús+Z y Ctrl+Y en cualquier parte de la página. En un proyecto en la nube cubre solo tus propias ediciones.                                                                                                                                       |
-| Importar  | Mermaid, PlantUML y Markdown, pegados o desde un archivo, a un nuevo archivo `.meltemi`, con los hallazgos del importador y su informe.                                                                                                                                                                                                                                                                                                                             |
+| Importar  | Mermaid, PlantUML y Markdown, pegados, soltados, desde un archivo o desde un enlace de mermaid.live, comprobados al pegarlos, a un nuevo archivo `.meltemi` con el nombre del código fuente ([importar](#importar-mermaid-y-plantuml)).                                                                                                                                                                                                                             |
 | Exportar  | SVG, SVG animado, PNG, PDF, el reproductor HTML, GIF, WebM y MP4, y los perfiles de exportación del archivo; el archivo fuente, el `.zip` del proyecto, el JSON del modelo y el catálogo HTML.                                                                                                                                                                                                                                                                      |
 | Compartir | Un enlace con el proyecto en la dirección; para un proyecto en la nube, su propio enlace corto y quién puede abrirlo ([compartir un proyecto](#compartir-un-proyecto)).                                                                                                                                                                                                                                                                                             |
 | Conservar | El proyecto se queda en el navegador entre visitas.                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -229,11 +229,52 @@ contiene todo se quita de las rutas) y preguntan adónde va su proyecto:
 No se reemplaza nada sin esa elección. Un archivo comprimido sin ningún archivo de un proyecto lo
 dice y no cambia nada.
 
+### Importar Mermaid y PlantUML
+
+**Importar** abre un diálogo con el código fuente a la izquierda y, a la derecha, lo que haría la
+importación con él. Pega Mermaid, PlantUML o Markdown con bloques de diagramas, suelta un archivo
+sobre el diálogo, elige uno o pega un enlace `https://mermaid.live/`: el diagrama del enlace se lee
+de la propia dirección, sin ninguna petición. Mientras pegas o escribes, el diálogo ejecuta el
+importador sin añadir nada y dice una de cuatro cosas, cada una con su icono:
+
+- **Pega un código fuente, suelta un archivo o elige uno**, mientras no hay nada que leer.
+- **se importa completo**, con el formato, el tipo de cada diagrama y cuántas construcciones se
+  convierten.
+- **se importa en parte**, con lo que se aproximó o descartó y la línea de cada hallazgo; elige un
+  hallazgo para seleccionar su línea en el código fuente.
+- **No se puede importar**, con el motivo del importador, como un `classDiagram` de Mermaid.
+
+Al lado, una imagen del primer diagrama que crearía la importación. El nombre del nuevo archivo
+sigue al código fuente hasta que escribes uno: el nombre del archivo, si no el título del
+diagrama, si no `imported-<tipo>` (`imported-sequence`, `imported-flowchart`); la línea de debajo
+da la ruta que tomará el archivo, con `-2` cuando el nombre ya existe. Un código fuente pegado no
+nombra ningún archivo en la cabecera de la nueva hoja. **Importar** se ve no disponible mientras no
+se puede importar nada; pulsarlo lleva al motivo. El nuevo archivo se abre, y la línea de estado
+da el informe del importador cuando tiene hallazgos.
+
 ## Exportaciones en el navegador
 
 El diálogo de exportación arma las mismas solicitudes que `meltemi-diagrams export` y las produce
 con el mismo código, así que una imagen es la misma que la de la CLI; solo cambia el último paso,
 porque una página web no tiene ni un navegador sin interfaz ni FFmpeg:
+
+El diálogo muestra la imagen junto a sus opciones. A un lado: la **vista previa**, que se vuelve a
+dibujar un momento después de cada cambio con la propia solicitud del diálogo, el tamaño de la
+salida en píxeles debajo, el interruptor **Marca de Meltemi** y el **Idioma**. Al otro, tres vistas
+en pestañas: **Este diagrama** (qué exportar, el formato y sus opciones), **Perfiles** (solo cuando
+el archivo tiene bloques `export`) y **Catálogo**. Los formatos son un solo grupo en tres conjuntos,
+**Imagen** (SVG, PNG, PDF), **Página** (HTML) y **Vídeo** (GIF, WebM, MP4), que se recorren con las
+flechas; un formato que el destino o el navegador no puede hacer sigue en la lista, marcado, con el
+motivo al lado. El fondo es **El del tema**, **Transparente** (sobre un fondo a cuadros) u **Otro**,
+un color o un token escrito a mano. **Instante**, **Enlace**, **Tamaño** y la frecuencia de
+fotogramas están en **Más opciones**, cuyo título cuenta cuántas tienen un valor; un valor rechazado
+la abre y se dice junto a su campo. El botón principal nombra lo que hace (**Exportar SVG**,
+**Grabar MP4**), y **Copiar imagen** pone el PNG en el portapapeles donde el navegador lo permite. El
+formato, la política de fuentes, la escala, los efectos, las opciones del reproductor y si **Más
+opciones** estaba abierta se recuerdan en el navegador; el destino, el tema, el idioma, el instante,
+el tamaño, el fondo, el enlace, la duración y la marca, no. En una pantalla estrecha el diálogo la
+ocupa entera en una columna, con la vista previa sobre las opciones; en una pantalla táctil sus
+controles miden al menos 44 px de alto.
 
 | Formato   | Cómo lo genera la página                                                                                                                                                                        |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -271,27 +312,29 @@ catálogo, cuyas páginas lo llevan como su `lang`. Empieza en el `"locale"` del
 inglés, y también se aplica a los perfiles del archivo y a la sección del catálogo; **Descargar →
 Catálogo** usa el idioma del proyecto ([proyectos](language/projects.md#idioma-de-las-exportaciones)).
 
-**Sin la marca de Meltemi.** Una cuenta que un propietario o un administrador habilitó
-([habilitaciones](cloud.md#habilitaciones)), y todo propietario y administrador, encuentra
-**Exportar sin la marca de Meltemi** bajo **Tema**, para todos los formatos: marcada, las imágenes
-omiten la franja al pie de la hoja (el símbolo de Meltemi, el logotipo y el título del diagrama), y el mensaje tras la
-descarga termina con "Sin la marca de Meltemi." El botón del catálogo del mismo diálogo sigue a la
-casilla en las imágenes del catálogo, mientras su pie todavía nombra la herramienta. La casilla
-empieza sin marcar cada vez que se abre el diálogo, y los perfiles del archivo y **Descargar →
-Catálogo** conservan el marco del tema. Nadie más, ni un servidor estático, tiene esa casilla. Es
-una comodidad, no un candado: un tema con `frame none`, o los temas `editorial`, exportan sin la
-marca para todos ([temas](language/svg-export.md#marco)).
+**Sin la marca de Meltemi.** Todos ven el interruptor **Marca de Meltemi** bajo la vista previa,
+encendido cada vez que se abre el diálogo. Funciona para una cuenta que un propietario o un
+administrador habilitó ([habilitaciones](cloud.md#habilitaciones)), para todo propietario y
+administrador, y en un espacio de trabajo local, que es tu propia máquina
+([espacio local](local-compose.md)): apagado, las imágenes omiten la franja al pie de la hoja (el
+símbolo de Meltemi, el logotipo y el título del diagrama), la vista previa lo muestra, y el mensaje
+tras la descarga termina con "Sin la marca de Meltemi." El catálogo del mismo diálogo sigue al
+interruptor en sus imágenes, mientras su pie todavía nombra la herramienta; los perfiles del archivo
+y **Descargar → Catálogo** conservan el marco del tema. Para cualquier otra persona el interruptor
+está bloqueado, con un candado y el camino al permiso: un enlace para iniciar sesión a quien no la
+inició, las palabras de que lo concede un administrador a una cuenta con sesión, o la línea de
+donación de abajo. Es una comodidad, no un candado en el motor: un tema con `frame none`, o los
+temas `editorial`, exportan sin la marca para todos ([temas](language/svg-export.md#marco)).
 
 **Por donación.** Donde el servicio acepta donaciones, una persona con sesión cuya cuenta no está
-habilitada encuentra, en el lugar de la casilla bajo **Tema**, la línea **Dona para exportar sin la
-marca de Meltemi**: un enlace a la página de GitHub Sponsors del servicio, que se abre en una
-pestaña nueva, y las palabras de que una donación hecha con la cuenta de GitHub vinculada a la suya
-se reconoce al abrir el panel de la cuenta. Cualquier donación, única o mensual y de cualquier
-importe, concede la casilla para siempre: al abrir el panel se leen los inicios de sesión, un inicio
-de sesión de GitHub cuyo usuario hizo la donación la reclama, y desde entonces el diálogo de
-exportación ofrece la casilla, sin recargar ([patrocinios](cloud.md#patrocinios)). Quien no ha
-iniciado sesión, una sesión con un token y un servidor estático no ven la línea; un servicio que no
-acepta donaciones tampoco la muestra.
+habilitada encuentra, bajo el interruptor bloqueado, la línea **Dona para exportar sin la marca de
+Meltemi**: un enlace a la página de GitHub Sponsors del servicio, que se abre en una pestaña nueva, y
+las palabras de que una donación hecha con la cuenta de GitHub vinculada a la suya se reconoce al
+abrir el panel de la cuenta. Cualquier donación, única o mensual y de cualquier importe, concede el
+permiso para siempre: al abrir el panel se leen los inicios de sesión, un inicio de sesión de GitHub
+cuyo usuario hizo la donación lo reclama, y desde entonces el interruptor funciona, sin recargar
+([patrocinios](cloud.md#patrocinios)). Un servicio que no acepta donaciones muestra en su lugar la
+línea del administrador.
 
 ## Idioma
 

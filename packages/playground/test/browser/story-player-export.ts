@@ -55,10 +55,7 @@ export function storyPlayerExportTests({ download }: Helpers) {
         await dialog.getByLabel(spanish ? "Qué" : "What", { exact: true }).inputValue(),
         "story:second",
       );
-      assert.equal(
-        await dialog.getByLabel(spanish ? "Formato" : "Format", { exact: true }).inputValue(),
-        "html",
-      );
+      assert.equal(await dialog.locator(".format-groups input:checked").inputValue(), "html");
       const labels = spanish
         ? [
             "Incluir encabezado y descripción",
@@ -76,11 +73,7 @@ export function storyPlayerExportTests({ download }: Helpers) {
         assert.equal(await dialog.getByLabel(label, { exact: true }).isChecked(), false);
       assert.equal(await dialog.getByLabel(labels[3]!, { exact: true }).isChecked(), true);
       const clean = readFileSync(
-        await download(page, () =>
-          dialog
-            .getByRole("button", { name: spanish ? "Exportar" : "Export", exact: true })
-            .click(),
-        ),
+        await download(page, () => dialog.locator(".dialog-actions .primary").click()),
         "utf8",
       );
       assert.ok(!clean.includes("<h1>"));
@@ -103,11 +96,7 @@ export function storyPlayerExportTests({ download }: Helpers) {
         await dialog.getByLabel(label, { exact: true }).check();
       await dialog.getByLabel(labels[3]!, { exact: true }).uncheck();
       const rich = readFileSync(
-        await download(page, () =>
-          dialog
-            .getByRole("button", { name: spanish ? "Exportar" : "Export", exact: true })
-            .click(),
-        ),
+        await download(page, () => dialog.locator(".dialog-actions .primary").click()),
         "utf8",
       );
       assert.ok(rich.includes("<h1>Selected flow</h1>"));

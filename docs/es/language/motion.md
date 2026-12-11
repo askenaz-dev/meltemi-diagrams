@@ -89,8 +89,9 @@ y todas las curvas son lineales.
 | pulse  | halo escalado `1 + 0.15·p` con opacidad `0.7·(1 − p)`; en una relación, un resplandor 6 px más ancho con opacidad `0.5·(1 − p)`                                                                                                                                              |
 | trace  | fracción recorrida `g = min(1, p / 0.8)` del trayecto (desde su final, en sentido inverso): el trayecto 2 px más ancho con un trazo tan largo como el trayecto en el desplazamiento `L·(1 − g)`, y un punto en `g`; opacidad 1, y luego `(1 − p) / 0.2` después de `p = 0.8` |
 
-Un recorrido se dibuja dentro del grupo de su relación, debajo de la etiqueta, para que la etiqueta
-siga siendo legible; las demás superposiciones se dibujan encima de todo.
+Un recorrido se dibuja dentro del grupo de su relación, debajo de la etiqueta y, en un mensaje de
+secuencia, debajo de su número y sus marcas, para que sigan siendo legibles; las partículas se
+colocan igual. Las demás superposiciones se dibujan encima de todo.
 
 ## Exportaciones
 

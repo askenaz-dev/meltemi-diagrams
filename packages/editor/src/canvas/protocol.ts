@@ -339,6 +339,11 @@ export interface RelationInfo {
    */
   readonly tags?: readonly TagInfo[];
   /**
+   * Sequence diagrams under `autonumber`: the disc of the message's number, in diagram
+   * coordinates, which its outlines leave uncovered as they leave its pills; absent otherwise.
+   */
+  readonly numberBox?: Box;
+  /**
    * Sequence diagrams: whether the message's receiver is activated after it: `written` when the
    * next event of its block is `activate <receiver>` (Alt+A and **Activate** remove that pair),
    * `block` when the message is a call whose block activates the receiver (they refuse); absent

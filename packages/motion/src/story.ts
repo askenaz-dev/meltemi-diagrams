@@ -15,7 +15,7 @@ import type {
   StoryDefinition,
   TargetKind,
 } from "@meltemi/diagrams-model";
-import { sceneAt, targetKey, withTargets } from "./frames.js";
+import { beforeLabel, sceneAt, targetKey, withTargets } from "./frames.js";
 import { circlePath, round, roundedRectPath, trackLength } from "./geometry.js";
 import { drawnTrack, motionOptions, planMotion, type MotionPlan } from "./plan.js";
 
@@ -1047,16 +1047,17 @@ function withDrawings(
   return withBars(lines, draws);
 }
 
-/** Puts the trace of each relation in its group, before the label so the label stays readable. */
+/**
+ * Puts the trace of each relation in its group, before its label, its number and its tags, as an
+ * effect's trace is, so that they stay readable.
+ */
 function withTraces(items: readonly SceneItem[], traces: Map<string, SceneItem[]>): SceneItem[] {
   if (traces.size === 0) return [...items];
   return items.map((item) => {
     if (item.kind !== "group") return item;
     const trace = item.role === "relation" ? traces.get(item.id) : undefined;
     if (!trace) return { ...item, items: withTraces(item.items, traces) };
-    const label = item.items.findIndex((i) => i.kind === "group" && i.role === "label");
-    const at = label < 0 ? item.items.length : label;
-    return { ...item, items: [...item.items.slice(0, at), ...trace, ...item.items.slice(at)] };
+    return { ...item, items: beforeLabel(item.items, trace) };
   });
 }
 

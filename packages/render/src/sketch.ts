@@ -36,6 +36,7 @@ const SKETCHED: ReadonlySet<SceneRole> = new Set<SceneRole>([
   "lifeline",
   "event",
   "tag",
+  "number",
 ]);
 
 /** A turn sharper than this, in radians, is a corner the samples keep. */

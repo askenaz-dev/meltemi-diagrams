@@ -24,7 +24,7 @@ the text or canvas, and download a project archive to keep your own copy. No sou
 | Code     | Highlighting, line numbers, diagnostics underlined and listed with their lines and quick fixes, completion, hover, formatting, rename and go to definition across files; the pane folds to a rail to give the canvas the width ([the code pane](#the-code-pane)).                                                                                                                         |
 | Canvas   | The canvas of VS Code: palette and relation tool, selection, moves, routes, labels, the style strip and inspector, the theme panel, minimap, grid and snapping, layout actions, sequence and C4 tools, effects and stories with their timeline. Every gesture is an edit of the text. The properties panel folds to a rail like the code ([the properties panel](#the-properties-panel)). |
 | Undo     | One history per file for typing, canvas edits, fixes, formatting and renames, and moves of files with the imports that follow them; Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y anywhere in the page. In a cloud project it covers your own edits only.                                                                                                                                               |
-| Import   | Mermaid, PlantUML and Markdown, pasted or from a file, into a new `.meltemi` file, with the importer's findings and its report.                                                                                                                                                                                                                                                           |
+| Import   | Mermaid, PlantUML and Markdown, pasted, dropped, from a file or from a mermaid.live link, checked as you paste, into a new `.meltemi` file named after the source ([importing](#importing-mermaid-and-plantuml)).                                                                                                                                                                         |
 | Export   | SVG, animated SVG, PNG, PDF, the HTML player, GIF, WebM and MP4, and the file's export profiles; the source file, the project `.zip`, the model JSON and the HTML catalog.                                                                                                                                                                                                                |
 | Share    | A link with the project in the address; for a cloud project, its own short link and who may open it ([sharing a project](#sharing-a-project)).                                                                                                                                                                                                                                            |
 | Keep     | The project stays in the browser between visits.                                                                                                                                                                                                                                                                                                                                          |
@@ -217,11 +217,50 @@ the paths) and asks where its project goes:
 Nothing is replaced without that choice. An archive with no file of a project says so and changes
 nothing.
 
+### Importing Mermaid and PlantUML
+
+**Import** opens a dialog with the source on the left and, on the right, what the import would do
+with it. Paste Mermaid, PlantUML or Markdown with diagram blocks, drop a file on the dialog,
+choose one, or paste a `https://mermaid.live/` link: the link's diagram is read from the address
+itself, with no request. While you paste or type, the dialog runs the importer without adding
+anything and says one of four things, each with its own icon:
+
+- **Paste a source, drop a file or choose one**, while there is nothing to read.
+- **imports completely**, with the format, the kind of each diagram and how many constructs map.
+- **imports in part**, with what was approximated or dropped and the line of each finding; choose
+  a finding to select its line in the source.
+- **Cannot be imported**, with the importer's reason, such as a Mermaid `classDiagram`.
+
+Beside it, a picture of the first diagram the import would create. The name of the new file
+follows the source until you type one: the file's name, else the diagram's title, else
+`imported-<kind>` (`imported-sequence`, `imported-flowchart`); the line under it gives the path
+the file will take, with `-2` when the name is taken. A pasted source names no file in the header
+of the new sheet. **Import** looks unavailable while nothing can be imported; pressing it moves to
+the reason. The new file opens, and the status line gives the importer's report when it has
+findings.
+
 ## Exports in the browser
 
 The export dialog builds the same requests as `meltemi-diagrams export` and produces them with the
 same code, so a picture is the CLI's picture; only the last step differs, because a web page has
 neither a headless browser nor FFmpeg:
+
+The dialog shows the picture beside its options. On one side: the **preview**, drawn again a moment
+after each change with the dialog's own request, the size of the output in pixels under it, the
+**Meltemi branding** switch and the **Language**. On the other, three views behind tabs: **This
+diagram** (what to export, the format and its options), **Profiles** (only when the file has
+`export` blocks) and **Catalog**. The formats are one group in three clusters, **Picture** (SVG,
+PNG, PDF), **Page** (HTML) and **Video** (GIF, WebM, MP4), moved through with the arrow keys; a
+format the target or the browser cannot make stays listed, marked, with the reason beside it. The
+background is **The theme's**, **Transparent** (shown over a checkered ground) or **Custom**, a
+colour or a token typed in. **Instant**, **Link**, **Size** and the frame rate sit in **More
+options**, whose title counts what is set in them; a refused value opens it and is said beside its
+field. The main button names its work (**Export SVG**, **Record MP4**), and **Copy image** puts the
+PNG on the clipboard where the browser allows it. The format, the font policy, the scale, the
+effects, the player's options and whether **More options** was open are remembered in the browser;
+the target, the theme, the language, the instant, the size, the background, the link, the duration
+and the branding are not. On a narrow screen the dialog fills it in one column, the preview above
+the options; on a touch screen its controls are at least 44 px tall.
 
 | Format    | How the page makes it                                                                                                                                |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -256,26 +295,28 @@ the controls of the HTML player and the headings of the catalog, whose pages car
 the catalog section too; **Download → Catalog** uses the project's language
 ([projects](language/projects.md#language-of-exports)).
 
-**Without the Meltemi branding.** An account that an owner or an administrator entitled
-([entitlements](cloud.md#entitlements)), and every owner and administrator, finds **Export without
-the Meltemi branding** under **Theme**, for every format: checked, the pictures leave out the strip
-at the foot of the sheet (the Meltemi mark, the wordmark and the diagram's title), and the message after the
-download ends with "Without the Meltemi branding." The catalog button of the same dialog follows
-the box for the catalog's pictures, while its footer still names the tool. The box starts unchecked
-each time the dialog opens, and the file's profiles and **Download → Catalog** keep the theme's
-frame. Anyone else, and a static server, has no such box. It is a convenience, not a lock: a theme
-with `frame none`, or the `editorial` themes, export without the brand for everybody
+**Without the Meltemi branding.** Everyone sees the **Meltemi branding** switch under the preview,
+on each time the dialog opens. It works for an account that an owner or an administrator entitled
+([entitlements](cloud.md#entitlements)), for every owner and administrator, and in a local
+workspace, which is your own machine ([local workspace](local-compose.md)): off, the pictures leave
+out the strip at the foot of the sheet (the Meltemi mark, the wordmark and the diagram's title), the
+preview shows it, and the message after the download ends with "Without the Meltemi branding." The
+catalog of the same dialog follows the switch for its pictures, while its footer still names the
+tool; the file's profiles and **Download → Catalog** keep the theme's frame. For anybody else the
+switch is locked, with a padlock and the way to the permission: a link to sign in for anybody not
+signed in, the words that an administrator grants it for a signed-in account, or the donation line
+below. It is a convenience, not a lock on the engine: a theme with `frame none`, or the
+`editorial` themes, export without the brand for everybody
 ([themes](language/svg-export.md#frame)).
 
 **By donation.** Where the service takes donations, a person signed in whose account is not
-entitled finds, in the box's place under **Theme**, the line **Donate to export without the
-Meltemi branding**: a link to the service's GitHub Sponsors page, which opens in a new tab, and the
-words that a donation made with the GitHub account linked to theirs is recognised when they open the
-account panel. Any donation, one-time or monthly and of any amount, grants the box for good: opening
-the panel reads the sign-ins, a GitHub sign-in whose login made the donation claims it, and the
-export dialog offers the box from then on, without a reload
-([sponsorships](cloud.md#sponsorships)). Anybody not signed in, a session with a token and a
-static server see no line; a service that takes no donations shows none either.
+entitled finds, under the locked switch, the line **Donate to export without the Meltemi
+branding**: a link to the service's GitHub Sponsors page, which opens in a new tab, and the words
+that a donation made with the GitHub account linked to theirs is recognised when they open the
+account panel. Any donation, one-time or monthly and of any amount, grants the permission for good:
+opening the panel reads the sign-ins, a GitHub sign-in whose login made the donation claims it, and
+the switch works from then on, without a reload ([sponsorships](cloud.md#sponsorships)). A service
+that takes no donations shows the administrator's line instead.
 
 ## Language
 

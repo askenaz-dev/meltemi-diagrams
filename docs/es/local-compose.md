@@ -102,7 +102,9 @@ Git montadas con sincronización en vivo. Usa **Importar proyecto…** para un a
 automáticamente; impórtala explícitamente cuando quieras devolverla.
 
 Las exportaciones del navegador siguen produciendo imágenes, reproductores HTML, catálogos y
-videos compatibles. La herramienta MCP `preview` dibuja SVG o PNG localmente. Consulta
+videos compatibles. El espacio de trabajo local es tu propia máquina, así que el interruptor
+**Marca de Meltemi** del diálogo de exportación funciona aquí sin una cuenta: apágalo para omitir la
+franja al pie de la hoja, como hace `meltemi-diagrams export` con un tema cuyo `frame` es `none`. La herramienta MCP `preview` dibuja SVG o PNG localmente. Consulta
 [la app web](web-app.md) para exportar y [dibujar con agentes](agents.md) para el flujo de diagramación.
 
 ## Detener y reiniciar

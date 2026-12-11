@@ -1,109 +1,133 @@
-// The import dialog can stay open while the page turns read-only (an editor demoted, the room's
-// hello naming the viewer role). Its button must then add nothing and must not say it did.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+// What the import dialog's button does (`web-playground`, "Importing Mermaid and PlantUML", "The
+// Import button says why", "A pasted source claims no file"): the file it adds and what it says, or
+// nothing on a page that turned read-only. The dialog's drawing is covered by the browser suite.
+import { describe, expect, it, vi } from "vitest";
 
-/** What `openDialog` was given by the last dialog opened. */
-const opened: {
-  actions: { label: string; run?: () => boolean | void | Promise<boolean | void> }[];
-  body: unknown[];
-} = { actions: [], body: [] };
+// The page's DOM helpers are not needed to import: the report dialog is only opened on demand.
+vi.mock("../src/ui.js", () => ({
+  ICONS: { import: "", problems: "" },
+  announce: () => undefined,
+  chooseFiles: () => Promise.resolve([]),
+  download: () => undefined,
+  field: () => undefined,
+  h: () => undefined,
+  icon: () => undefined,
+  openDialog: () => undefined,
+}));
 
-// The page's DOM helpers are replaced by plain objects: this test is about what the button does.
-vi.mock("../src/ui.js", () => {
-  interface Fake {
-    tag: string;
-    value: string;
-    children: unknown[];
-    focus(): void;
-    addEventListener(): void;
-    replaceChildren(...children: unknown[]): void;
-  }
-  const h = (
-    tag: string,
-    attributes: Record<string, unknown> = {},
-    ...children: unknown[]
-  ): Fake => ({
-    tag,
-    value: typeof attributes["value"] === "string" ? attributes["value"] : "",
-    children,
-    focus: () => undefined,
-    addEventListener: () => undefined,
-    replaceChildren(...next: unknown[]) {
-      this.children = next;
-    },
-  });
-  return {
-    announce: () => undefined,
-    chooseFiles: () => Promise.resolve([]),
-    download: () => undefined,
-    field: (_label: string, control: unknown) => control,
-    h,
-    openDialog: (_title: string, body: unknown[], actions: typeof opened.actions) => {
-      opened.body = body;
-      opened.actions = actions;
-      return {};
-    },
-  };
-});
+const { importSource } = await import("../src/import-dialog.js");
 
-const { importDialog } = await import("../src/dialogs.js");
-const { en } = await import("../src/messages/en.js");
-
-/** The parts of the page the dialog uses. */
-function playground(readOnly: boolean) {
+/** The parts of the page an import uses, and what it did to them. */
+function playground(readOnly: boolean, files: string[] = []) {
   const calls: string[] = [];
+  const added = new Map<string, string>();
   const page = {
     studio: {
       readOnly,
-      host: { has: () => false },
-      addFiles: (files: Iterable<readonly [string, unknown]>) =>
-        void calls.push(`add ${[...files].map(([path]) => path).join(",")}`),
+      host: { has: (path: string) => files.includes(path) || added.has(path) },
+      addFiles: (entries: Iterable<readonly [string, string]>) => {
+        for (const [path, text] of entries) {
+          added.set(path, text);
+          calls.push(`add ${path}`);
+        }
+      },
     },
     keepNow: () => void calls.push("keep"),
     status: (message: string) => void calls.push(`status ${message}`),
   };
-  return { page, calls };
+  return { page: page as unknown as Parameters<typeof importSource>[0], calls, added };
 }
 
-/** Opens the import dialog and makes its button available for the tests. */
-function beginImport(readOnly: boolean) {
-  const { page, calls } = playground(readOnly);
-  importDialog(page as unknown as Parameters<typeof importDialog>[0]);
-  const source = opened.body[1] as { value: string };
-  const run = opened.actions.find((action) => action.label === en.import.import)!.run!;
-  return { calls, source, run };
-}
+const SEQUENCE = "sequenceDiagram\n    Alice->>John: Hello\n";
 
-describe("the import dialog", () => {
-  beforeEach(() => {
-    opened.actions = [];
-    opened.body = [];
-  });
-
-  it("adds the diagram and says so on a page that can be edited", async () => {
-    const { calls, source, run } = beginImport(false);
-    source.value = "graph TD\n  A --> B\n";
-    expect(await run()).toBe(true);
+describe("importing a source", () => {
+  it("adds the file the name gives and says so", () => {
+    const { page, calls, added } = playground(false);
+    const outcome = importSource(page, { text: "graph TD\n  A --> B\n", name: "imported" });
+    expect(outcome).toMatchObject({ added: "diagrams/imported.meltemi" });
     expect(calls[0]).toBe("add diagrams/imported.meltemi");
     expect(calls).toContain("keep");
-    expect(calls.some((call) => call.startsWith("status "))).toBe(true);
+    expect(calls.at(-1)).toMatch(
+      /^status Imported mermaid into diagrams\/imported\.meltemi: complete/,
+    );
+    expect(added.get("diagrams/imported.meltemi")).toMatch(/diagram imported: flow/);
   });
 
-  it("closes a successful import with findings even if the action is activated twice", async () => {
-    const { calls, source, run } = beginImport(false);
-    source.value = "flowchart LR\n  a --> b\n  A --=> B\n";
-    expect(await Promise.all([run(), run()])).toEqual([true, true]);
-    expect(calls.filter((call) => call.startsWith("add "))).toEqual([
-      "add diagrams/imported.meltemi",
-    ]);
+  it("names a pasted source's diagram after the file and claims no file", () => {
+    const { page, added } = playground(false);
+    importSource(page, { text: SEQUENCE, name: "imported-sequence" });
+    const text = added.get("diagrams/imported-sequence.meltemi")!;
+    expect(text).toContain("diagram imported_sequence: sequence");
+    expect(text).toContain("// Imported from mermaid by meltemi-diagrams.");
+  });
+
+  it("names a chosen file's diagram after the file and names the file", () => {
+    const { page, added } = playground(false);
+    importSource(page, { text: SEQUENCE, name: "payments", fileName: "payments.mmd" });
+    const text = added.get("diagrams/payments.meltemi")!;
+    expect(text).toContain("diagram payments: sequence");
+    expect(text).toContain("// Imported from payments.mmd (mermaid) by meltemi-diagrams.");
+  });
+
+  it("proposes the name from the source when the person gave none", () => {
+    const { page, added } = playground(false);
+    expect(importSource(page, { text: "flowchart LR\n  a --> b\n" })).toMatchObject({
+      added: "diagrams/imported-flowchart.meltemi",
+    });
+    expect(added.get("diagrams/imported-flowchart.meltemi")).toContain(
+      "diagram imported_flowchart: flow",
+    );
+  });
+
+  it("takes the next free path when the name is taken", () => {
+    const { page } = playground(false, ["diagrams/imported-sequence.meltemi"]);
+    expect(importSource(page, { text: SEQUENCE, name: "imported-sequence" })).toMatchObject({
+      added: "diagrams/imported-sequence-2.meltemi",
+    });
+  });
+
+  it("uses the proposed name when the field holds nothing a path keeps", () => {
+    const { page } = playground(false);
+    expect(importSource(page, { text: SEQUENCE, name: "///" })).toMatchObject({
+      added: "diagrams/imported-sequence.meltemi",
+    });
+  });
+
+  it("rewrites a name that cannot be an id", () => {
+    const { page, added } = playground(false);
+    importSource(page, { text: SEQUENCE, name: "2026-plan" });
+    expect(added.get("diagrams/2026-plan.meltemi")).toContain("diagram n2026_plan: sequence");
+  });
+
+  it("imports a partial source and says how many findings it has", () => {
+    const { page, calls } = playground(false);
+    const outcome = importSource(page, {
+      text: "flowchart LR\n  a --> b\n  A --=> B\n",
+      name: "x",
+    });
+    expect(outcome).toMatchObject({ added: "diagrams/x.meltemi" });
     expect(calls.at(-1)).toMatch(/partial, \d+ findings/);
   });
 
-  it("adds nothing and says nothing was added once the page is read-only", async () => {
-    const { calls, source, run } = beginImport(true);
-    source.value = "graph TD\n  A --> B\n";
-    // The dialog stays open, with the reason in it.
-    expect(await run()).toBe(false);
+  it("adds nothing for a source that cannot be imported", () => {
+    const { page, calls } = playground(false);
+    expect(importSource(page, { text: "classDiagram\n  class A\n", name: "x" })).toMatchObject({
+      refused: "nothing",
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("adds nothing for an empty source", () => {
+    const { page, calls } = playground(false);
+    expect(importSource(page, { text: "  ", name: "x" })).toEqual({ refused: "empty" });
+    expect(calls).toEqual([]);
+  });
+
+  it("adds nothing and says nothing was added once the page is read-only", () => {
+    const { page, calls } = playground(true);
+    expect(importSource(page, { text: "graph TD\n  A --> B\n", name: "x" })).toEqual({
+      refused: "read-only",
+    });
     expect(calls).toEqual([]);
   });
 });

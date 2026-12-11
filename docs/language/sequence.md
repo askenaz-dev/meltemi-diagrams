@@ -79,7 +79,8 @@ a <-> c: "Sync"                 // two-way: the same head at both ends
 `kind sync` is the default and is never written. Messages take `description`, `class`, `kind` and
 `tag` ([tags](#tags)); `label <message> at 50% offset (dx, dy)` in `placement` moves a label, all
 its lines, along its arrow. `autonumber` numbers the messages from 1 in small discs; `autonumber 10`
-starts at 10.
+starts at 10. A message's disc is drawn over its arrow: a trace, its particles and the canvas's
+selection outline pass under it, so the number stays readable.
 
 A message's label stays on one line and holds its two participants apart as far as it needs
 ([columns](#layout)). When a negative `gap`, or a `spacing` below the default, pulls them closer,

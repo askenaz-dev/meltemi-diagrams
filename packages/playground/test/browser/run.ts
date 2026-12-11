@@ -40,6 +40,8 @@ import { readZip, writeZip } from "../../src/zip.js";
 import { BROKEN_STORY, FLOWS_SOURCE, PURCHASE_SOURCE } from "../../../../test-support/flows.js";
 import { contextActionTests } from "./context-actions.js";
 import { diagramStarterTests } from "./diagram-starters.js";
+import { exportDialogTests } from "./export-dialog.js";
+import { importDialogTests } from "./import-dialog.js";
 import { storyLifecycleTests } from "./story-lifecycle.js";
 import { connectorSelectionTests, importedConnectorEditingTest } from "./connector-selection.js";
 import { storyReorderTests } from "./story-reorder.js";
@@ -354,6 +356,13 @@ async function download(page: Page, action: () => Promise<unknown>): Promise<str
   return path;
 }
 
+/** Opens **More options** of the export dialog, where Instant, Link, Size and the rate are. */
+async function openMore(dialog: Locator): Promise<void> {
+  await dialog
+    .locator("details.export-more")
+    .evaluate((details) => void ((details as HTMLDetailsElement).open = true));
+}
+
 /** Exports from the dialog with the given choices. */
 async function exportWith(
   page: Page,
@@ -362,11 +371,19 @@ async function exportWith(
   await page.locator(".topbar").getByRole("button", { name: "Export" }).click();
   const dialog = page.locator("dialog[open]");
   if (choices.what) await dialog.getByLabel("What").selectOption(choices.what);
-  await dialog.getByLabel("Format").selectOption(choices.format);
+  await dialog.locator(`.format-groups input[value="${choices.format}"]`).check();
+  await openMore(dialog);
   for (const [label, value] of Object.entries(choices.fields ?? {})) {
+    // The background is a choice of three, the third a colour typed in.
+    if (label === "Background") {
+      const choice = value === "transparent" ? "Transparent" : "Custom";
+      await dialog.getByRole("radio", { name: choice, exact: true }).check();
+      if (choice === "Custom") await dialog.getByLabel("Custom background").fill(value);
+      continue;
+    }
     await dialog.getByLabel(label, { exact: true }).fill(value);
   }
-  return download(page, () => dialog.getByRole("button", { name: "Export", exact: true }).click());
+  return download(page, () => dialog.locator(".dialog-actions .primary").click());
 }
 
 function probe(path: string, entries: string): Record<string, string | number> {
@@ -2686,9 +2703,16 @@ const tests: Test[] = [
       const source = dialog.getByLabel("Source");
       const submit = dialog.getByRole("button", { name: "Import", exact: true });
       await source.fill("classDiagram\n  A <|-- B\n");
-      await submit.click();
-      await dialog.getByText("Nothing could be imported.").waitFor();
-      assert.match((await dialog.locator(".import-findings").textContent()) ?? "", /unsupported/);
+      // The button looks unavailable but still answers a press, with the reason.
+      await submit.evaluate((button: HTMLButtonElement) => button.click());
+      await dialog
+        .locator(".import-status[data-state=failed]")
+        .getByText("Cannot be imported")
+        .waitFor();
+      assert.match(
+        (await dialog.locator(".import-status").textContent()) ?? "",
+        /`classDiagram` diagrams are not imported/,
+      );
       await expectOpen(page, "diagrams/overview.meltemi");
 
       await source.fill("flowchart LR\n  a --> b\n  A --=> B\n");
@@ -2698,8 +2722,8 @@ const tests: Test[] = [
       });
       await dialog.waitFor({ state: "hidden" });
       await analysed(page);
-      await expectOpen(page, "diagrams/imported.meltemi");
-      assert.match(await code(page), /diagram imported: flow/);
+      await expectOpen(page, "diagrams/imported-flowchart.meltemi");
+      assert.match(await code(page), /diagram imported_flowchart: flow/);
       assert.match(
         (await page.locator(".status-text").textContent()) ?? "",
         /partial, \d+ findings/,
@@ -2714,7 +2738,7 @@ const tests: Test[] = [
       const downloaded = page.waitForEvent("download");
       await report.getByRole("button", { name: "Download the report" }).click();
       const file = await downloaded;
-      assert.equal(file.suggestedFilename(), "imported.import.md");
+      assert.equal(file.suggestedFilename(), "imported-flowchart.import.md");
       assert.match(readFileSync((await file.path())!, "utf8"), /line 3: warning `import\.syntax`/);
     },
   },
@@ -4074,14 +4098,14 @@ const tests: Test[] = [
   {
     name: "exports SVG as the CLI does, PNG at its scale, the HTML player and a PDF page",
     async run({ page }) {
-      // A static server entitles nobody: the dialog has no control that speaks of the branding.
+      // A static server entitles nobody: the branding switch is locked, and the export keeps it.
       await page.getByRole("button", { name: "Export", exact: true }).click();
       assert.equal(
         await page
           .locator("dialog[open]")
-          .getByLabel(/branding/i)
-          .count(),
-        0,
+          .getByRole("switch", { name: /^Meltemi branding/ })
+          .isDisabled(),
+        true,
       );
       await page.keyboard.press("Escape");
       const svg = await exportWith(page, { format: "svg" });
@@ -4104,9 +4128,10 @@ const tests: Test[] = [
       });
       await page.locator(".topbar").getByRole("button", { name: "Export" }).click();
       const dialog = page.locator("dialog[open]");
-      await dialog.getByLabel("Format").selectOption("pdf");
+      await dialog.locator(`.format-groups input[value="pdf"]`).check();
+      await openMore(dialog);
       await dialog.getByLabel("Size", { exact: true }).fill("480x300");
-      await dialog.getByRole("button", { name: "Export", exact: true }).click();
+      await dialog.locator(".dialog-actions .primary").click();
       await page.waitForFunction(() => document.querySelector(".print-frame") !== null);
       const frame = await page.locator(".print-frame").getAttribute("srcdoc");
       assert.match(frame ?? "", /@page \{ size: 480px 300px; margin: 0; \}/);
@@ -4130,26 +4155,24 @@ const tests: Test[] = [
         "Story refund · Refund",
         "Every story (2)",
       ]);
-      await dialog.getByLabel("Format").selectOption("png");
+      await dialog.locator(`.format-groups input[value="png"]`).check();
       await what.selectOption("stories");
       // HTML only, with the player's fields.
+      // The other formats stay listed, marked unavailable.
       const offered = await dialog
-        .getByLabel("Format")
-        .locator("option")
-        .evaluateAll((all) =>
-          all.filter((o) => !(o as HTMLOptionElement).disabled).map((o) => o.getAttribute("value")),
-        );
+        .locator(".format-groups .segmented-option:not(.unavailable) input")
+        .evaluateAll((all) => all.map((o) => (o as HTMLInputElement).value));
       assert.deepEqual(offered, ["html"]);
-      assert.equal(await dialog.getByLabel("Format").inputValue(), "html");
+      assert.equal(await dialog.locator(".format-groups .segmented-option.unavailable").count(), 6);
+      assert.equal(await dialog.locator(".format-groups input:checked").inputValue(), "html");
+      await openMore(dialog);
       assert.equal(await dialog.getByLabel("Scale", { exact: true }).isVisible(), false);
       assert.equal(await dialog.getByLabel("Instant", { exact: true }).isVisible(), false);
       assert.equal(await dialog.getByLabel("Plays when it opens").isVisible(), true);
       assert.equal(await dialog.getByLabel("Loops").isVisible(), true);
       await dialog.getByLabel("Loops").check();
       const page_ = readFileSync(
-        await download(page, () =>
-          dialog.getByRole("button", { name: "Export", exact: true }).click(),
-        ),
+        await download(page, () => dialog.locator(".dialog-actions .primary").click()),
         "utf8",
       );
       assert.match(page_, /<meltemi-player\b[^>]*\bloop(?:\s|>)/);
@@ -4171,9 +4194,7 @@ const tests: Test[] = [
       dialog = page.locator("dialog[open]");
       await dialog.getByLabel("What").selectOption("stories");
       const left = readFileSync(
-        await download(page, () =>
-          dialog.getByRole("button", { name: "Export", exact: true }).click(),
-        ),
+        await download(page, () => dialog.locator(".dialog-actions .primary").click()),
         "utf8",
       );
       assert.deepEqual(
@@ -4207,17 +4228,16 @@ const tests: Test[] = [
       };
       let dialog = await open();
       const box = () => dialog.getByLabel("One picture per scene");
-      await dialog.getByLabel("Format").selectOption("svg");
+      await dialog.locator(`.format-groups input[value="svg"]`).check();
       assert.equal(await box().isVisible(), true);
       assert.equal(await box().isChecked(), false);
+      await openMore(dialog);
       await dialog.getByLabel("Instant", { exact: true }).fill("1s");
       await box().check();
       // The instant gives way.
       assert.equal(await dialog.getByLabel("Instant", { exact: true }).isVisible(), false);
       await dialog.screenshot({ path: join(output, "export-scenes.png") });
-      const zip = await download(page, () =>
-        dialog.getByRole("button", { name: "Export", exact: true }).click(),
-      );
+      const zip = await download(page, () => dialog.locator(".dialog-actions .primary").click());
       assert.ok(zip.endsWith("overview.purchase.scenes.zip"), zip);
       const entries = await readZip(new Uint8Array(readFileSync(zip)));
       assert.deepEqual(
@@ -4238,18 +4258,19 @@ const tests: Test[] = [
       // Unchecked at the next opening: one frame again.
       dialog = await open();
       assert.equal(await box().isChecked(), false);
+      await openMore(dialog);
       assert.equal(await dialog.getByLabel("Instant", { exact: true }).isVisible(), true);
       // No box for a video or a diagram.
-      await dialog.getByLabel("Format").selectOption("gif");
+      await dialog.locator(`.format-groups input[value="gif"]`).check();
       assert.equal(await box().isVisible(), false);
-      await dialog.getByLabel("Format").selectOption("svg");
+      await dialog.locator(`.format-groups input[value="svg"]`).check();
       await dialog.getByLabel("What").selectOption("diagram:checkout");
       assert.equal(await box().isVisible(), false);
       // A PDF of a page per scene, every page the larger frame's size, with no margin.
       await dialog.getByLabel("What").selectOption("story:purchase");
-      await dialog.getByLabel("Format").selectOption("pdf");
+      await dialog.locator(`.format-groups input[value="pdf"]`).check();
       await box().check();
-      await dialog.getByRole("button", { name: "Export", exact: true }).click();
+      await dialog.locator(".dialog-actions .primary").click();
       await page.waitForFunction(() => document.querySelector(".print-frame") !== null);
       const frame = (await page.locator(".print-frame").getAttribute("srcdoc")) ?? "";
       assert.equal(frame.match(/<section /g)?.length, 2);
@@ -4260,15 +4281,13 @@ const tests: Test[] = [
       );
       // PNGs, drawn one by one into the archive.
       dialog = await open();
-      await dialog.getByLabel("Format").selectOption("png");
+      await dialog.locator(`.format-groups input[value="png"]`).check();
       await box().check();
       await dialog.getByLabel("Scale", { exact: true }).fill("1");
       const pngs = await readZip(
         new Uint8Array(
           readFileSync(
-            await download(page, () =>
-              dialog.getByRole("button", { name: "Export", exact: true }).click(),
-            ),
+            await download(page, () => dialog.locator(".dialog-actions .primary").click()),
           ),
         ),
       );
@@ -4289,13 +4308,14 @@ const tests: Test[] = [
       await page.locator(".topbar").getByRole("button", { name: "Export" }).click();
       const dialog = page.locator("dialog[open]");
       await dialog.getByLabel("What").selectOption("story:six");
-      await dialog.getByLabel("Format").selectOption("png");
+      await dialog.locator(`.format-groups input[value="png"]`).check();
       await dialog.getByLabel("One picture per scene").check();
       // Large pictures take their time: the cancel lands while they are drawn.
+      await openMore(dialog);
       await dialog.getByLabel("Size", { exact: true }).fill("6000x3600");
       let downloaded = false;
       page.on("download", () => (downloaded = true));
-      await dialog.getByRole("button", { name: "Export", exact: true }).click();
+      await dialog.locator(".dialog-actions .primary").click();
       await page.waitForFunction(() =>
         /^(Drawing|Picture)/.test(
           document.querySelector("dialog[open] .progress-row")?.textContent ?? "",
@@ -4354,12 +4374,11 @@ const tests: Test[] = [
       const dialog = page.locator("dialog[open]");
       await dialog.waitFor();
       assert.equal(await dialog.getByLabel("What").inputValue(), "story:refund");
-      assert.equal(await dialog.getByLabel("Format").inputValue(), "svg");
+      assert.equal(await dialog.locator(".format-groups input:checked").inputValue(), "svg");
       assert.equal(await dialog.getByLabel("One picture per scene").isChecked(), true);
+      await openMore(dialog);
       assert.equal(await dialog.getByLabel("Instant", { exact: true }).isVisible(), false);
-      const zip = await download(page, () =>
-        dialog.getByRole("button", { name: "Export", exact: true }).click(),
-      );
+      const zip = await download(page, () => dialog.locator(".dialog-actions .primary").click());
       assert.deepEqual(
         (await readZip(new Uint8Array(readFileSync(zip)))).map((e) => e.path),
         ["overview.refund.request.svg", "overview.refund.refunded.svg"],
@@ -4380,7 +4399,7 @@ const tests: Test[] = [
         "Todas las historias (2)",
       );
       await what.selectOption("story:purchase");
-      await dialog.getByLabel("Formato").selectOption("svg");
+      await dialog.locator(`.format-groups input[value="svg"]`).check();
       assert.equal(await dialog.getByLabel("Una imagen por escena").isVisible(), true);
       await page.keyboard.press("Escape");
       assert.equal(
@@ -4426,15 +4445,13 @@ const tests: Test[] = [
       await analysed(page);
       await page.locator(".topbar").getByRole("button", { name: "Export" }).click();
       const dialog = page.locator("dialog[open]");
-      await dialog.getByLabel("Format").selectOption("gif");
+      await dialog.locator(`.format-groups input[value="gif"]`).check();
       // The empty field says what it gives.
       assert.equal(
         await dialog.getByLabel("Duration", { exact: true }).getAttribute("placeholder"),
         "6s, one loop of the effects",
       );
-      const gif = await download(page, () =>
-        dialog.getByRole("button", { name: "Export", exact: true }).click(),
-      );
+      const gif = await download(page, () => dialog.locator(".dialog-actions .primary").click());
       assert.equal(readFileSync(gif).toString("latin1", 0, 6), "GIF89a");
       await page.waitForFunction(() =>
         /the video lasts 6 s, one loop of them/.test(
@@ -4491,6 +4508,8 @@ const tests: Test[] = [
       await openTemplate(page, "purchase");
       await openFile(page, "diagrams/executive.meltemi");
       await page.locator(".topbar").getByRole("button", { name: "Export" }).click();
+      // The profiles are a view of their own.
+      await page.locator("dialog[open]").getByRole("tab", { name: "Profiles" }).click();
       const profiles = page.locator("dialog[open] .profiles li");
       assert.ok((await profiles.count()) >= 1, "the file has profiles");
       const name = (await profiles.first().locator("code").textContent())!;
@@ -4978,26 +4997,23 @@ const tests: Test[] = [
     async run({ page }) {
       await page.locator(".topbar").getByRole("button", { name: "Export" }).click();
       const dialog = page.locator("dialog[open]");
-      await dialog.getByLabel("Format").selectOption("webm");
+      await dialog.locator(`.format-groups input[value="webm"]`).check();
       await until(page, "the reason", () =>
         /no video encoder.*meltemi-diagrams export --format webm/.test(
           document.querySelector("dialog[open]")?.textContent ?? "",
         ),
       );
-      assert.equal(
-        await dialog.getByRole("button", { name: "Export", exact: true }).isDisabled(),
-        true,
-      );
+      assert.equal(await dialog.locator(".dialog-actions .primary").isDisabled(), true);
       // GIF needs no encoder of the browser; a long one is cancelled while it records.
-      await dialog.getByLabel("Format").selectOption("gif");
+      await dialog.locator(`.format-groups input[value="gif"]`).check();
       await until(page, "Export enabled", () => {
         const button = document.querySelector(
           "dialog[open] .dialog-actions .primary",
         ) as HTMLButtonElement | null;
-        return button !== null && !button.disabled;
+        return button !== null && button.getAttribute("aria-disabled") === "false";
       });
       await dialog.getByLabel("Duration", { exact: true }).fill("60s");
-      await dialog.getByRole("button", { name: "Export", exact: true }).click();
+      await dialog.locator(".dialog-actions .primary").click();
       await until(page, "frames recorded", () =>
         /Frame \d+ of 900/.test(
           document.querySelector("dialog[open] .progress-row")?.textContent ?? "",
@@ -5792,11 +5808,9 @@ const tests: Test[] = [
         await topbar.getByRole("button", { name: "Exportar", exact: true }).click();
         const dialog = page.locator("dialog[open]");
         await dialog.getByLabel("Qué").selectOption("diagram:containers");
-        await dialog.getByLabel("Formato").selectOption(format);
+        await dialog.locator(`.format-groups input[value="${format}"]`).check();
         if (language) await dialog.getByLabel("Idioma", { exact: true }).selectOption(language);
-        const path = await download(page, () =>
-          dialog.getByRole("button", { name: "Exportar", exact: true }).click(),
-        );
+        const path = await download(page, () => dialog.locator(".dialog-actions .primary").click());
         // Success is a flag of the export, not its English words: the dialog closes.
         await until(
           page,
@@ -5813,7 +5827,11 @@ const tests: Test[] = [
       assert.equal(await dialog.locator("h2").textContent(), "Exportar");
       assert.equal(await dialog.getByLabel("Idioma", { exact: true }).inputValue(), "en");
       // A static server entitles nobody: no control speaks of the brand.
-      assert.equal(await dialog.getByLabel(/marca/i).count(), 0);
+      // Nobody is signed in on a static server: the switch is locked, with the sign-in link.
+      assert.equal(
+        await dialog.getByRole("switch", { name: /^Marca de Meltemi/ }).isDisabled(),
+        true,
+      );
       await page.keyboard.press("Escape");
       assert.match(await exported("svg"), /\[Container:/);
       const svg = await exported("svg", "es");
@@ -5824,9 +5842,9 @@ const tests: Test[] = [
       // A problem keeps the dialog open and says why, in Spanish.
       await topbar.getByRole("button", { name: "Exportar", exact: true }).click();
       dialog = page.locator("dialog[open]");
-      await dialog.getByLabel("Formato").selectOption("png");
+      await dialog.locator(`.format-groups input[value="png"]`).check();
       await dialog.getByLabel("Escala", { exact: true }).fill("9");
-      await dialog.getByRole("button", { name: "Exportar", exact: true }).click();
+      await dialog.locator(".dialog-actions .primary").click();
       await until(
         page,
         "the problem, in Spanish",
@@ -5834,8 +5852,9 @@ const tests: Test[] = [
           document.querySelector("dialog[open] .field-problem")?.textContent ===
           "La escala admite de 1 a 8.",
       );
-      // The project's catalog, in the dialog's language.
+      // The project's catalog, in the dialog's language, from its own view.
       await dialog.getByLabel("Idioma", { exact: true }).selectOption("es");
+      await dialog.getByRole("tab", { name: "Catálogo" }).click();
       const catalog = readFileSync(
         await download(page, () =>
           dialog.getByRole("button", { name: "Exportar el catálogo del proyecto" }).click(),
@@ -6327,7 +6346,7 @@ const tests: Test[] = [
   // Meltemi Diagrams for a person who is not entitled, and the claim while the panel is open.
   // Sponsorship administration belongs to the central console, outside this product panel.
   signedIn({
-    name: "donation: a person who may donate sees the line under Theme, opening the sponsors page in a new tab, and no box",
+    name: "donation: a person who may donate sees the switch locked, with the line that opens the sponsors page in a new tab",
     answer: (origin) => donorAnswer(origin),
     async run({ page }) {
       const m = en.exports;
@@ -6344,15 +6363,14 @@ const tests: Test[] = [
       assert.match((await link.textContent()) ?? "", /opens in a new tab/);
       const hint = await link.getAttribute("aria-describedby");
       assert.equal(await dialog.locator(`#${hint}`).textContent(), m.donateHint);
-      // Under the Theme field, in the box's place: there is no box.
-      assert.equal(
-        await line.evaluate(
-          (element) => element.previousElementSibling?.querySelector(".field-label")?.textContent,
-        ),
-        m.theme,
+      // Under the switch, which is locked: the export keeps the strip.
+      assert.match(
+        (await line.evaluate((element) => element.previousElementSibling?.textContent)) ?? "",
+        new RegExp(m.branding),
       );
-      assert.equal(await dialog.locator("#export-unbranded").count(), 0);
-      assert.equal(await dialog.getByLabel(/Meltemi branding/).count(), 0);
+      const toggle = dialog.getByRole("switch", { name: /^Meltemi branding/ });
+      assert.equal(await toggle.isDisabled(), true);
+      assert.equal(await toggle.isChecked(), true);
       for (const scheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme: scheme });
         await settled(page);
@@ -6378,8 +6396,10 @@ const tests: Test[] = [
       async run({ page }) {
         await page.locator(".topbar").getByRole("button", { name: "Export" }).click();
         const dialog = page.locator("dialog[open]");
-        await dialog.getByLabel(en.exports.theme).waitFor();
+        await dialog.getByLabel(en.exports.theme, { exact: true }).waitFor();
         assert.equal(await dialog.locator("[data-donation], a[target=_blank]").count(), 0);
+        // The switch stays locked, with who grants it instead.
+        assert.match(await dialog.innerText(), new RegExp(en.exports.brandingAdministrator));
         await page.keyboard.press("Escape");
         await page.locator(".topbar .account-button").click();
         await page
@@ -6394,13 +6414,40 @@ const tests: Test[] = [
     }),
   ),
   signedIn({
-    name: "donation: an entitled person keeps the box and sees no line; anybody not signed in sees neither",
+    name: "donation: an entitled person has the switch and no line; anybody not signed in sees it locked with the sign-in link",
     answer: (origin) => donorAnswer(origin, { unbranded: true, unbrandedBy: "administrator" }),
     async run({ page, context, origin }) {
       await page.locator(".topbar").getByRole("button", { name: "Export" }).click();
       let dialog = page.locator("dialog[open]");
-      await dialog.locator("#export-unbranded").waitFor();
+      const toggle = dialog.getByRole("switch", { name: /^Meltemi branding/ });
+      await toggle.waitFor();
+      assert.equal(await toggle.isEnabled(), true);
       assert.equal(await dialog.locator("[data-donation]").count(), 0);
+      // The preview follows the switch: without the strip, 44 px less in height.
+      await dialog.locator(".export-preview[data-preview=picture]").waitFor();
+      const sizeNow = async () =>
+        ((await dialog.locator(".export-size").textContent()) ?? "").match(/\d+/g)!.map(Number);
+      const framedSize = await sizeNow();
+      const before = await dialog.locator(".export-picture").getAttribute("src");
+      // The switch is turned by its label, as a person does.
+      await dialog.locator(".export-branding-switch").click();
+      assert.equal(await toggle.isChecked(), false);
+      await page.waitForFunction(
+        (old) =>
+          document.querySelector("dialog[open] .export-picture")?.getAttribute("src") !== old,
+        before,
+      );
+      // The picture is the export's SVG without the strip: 44 px less in height. (The page's
+      // policy refuses fetching its blob: address, so the image says its own size.)
+      const natural = await dialog
+        .locator(".export-picture")
+        .evaluate(async (image: HTMLImageElement) => {
+          await image.decode();
+          return [image.naturalWidth, image.naturalHeight];
+        });
+      assert.deepEqual(natural, [framedSize[0], framedSize[1]! - 44]);
+      const [plainWidth, plainHeight] = await sizeNow();
+      assert.deepEqual([plainWidth, plainHeight], [framedSize[0], framedSize[1]! - 44]);
       await page.keyboard.press("Escape");
       // Nobody signed in, with a support beside: the anonymous shape offers nothing.
       await context.unroute("**/api/session");
@@ -6419,8 +6466,16 @@ const tests: Test[] = [
       await ready(page);
       await page.locator(".topbar").getByRole("button", { name: "Export" }).click();
       dialog = page.locator("dialog[open]");
-      await dialog.getByLabel(en.exports.theme).waitFor();
-      assert.equal(await dialog.locator("[data-donation], #export-unbranded").count(), 0);
+      await dialog.getByLabel(en.exports.theme, { exact: true }).waitFor();
+      assert.equal(await dialog.locator("[data-donation]").count(), 0);
+      assert.equal(
+        await dialog.getByRole("switch", { name: /^Meltemi branding/ }).isDisabled(),
+        true,
+      );
+      assert.equal(
+        await dialog.getByRole("link", { name: en.exports.brandingSignIn }).getAttribute("href"),
+        signInHref(page.url()),
+      );
     },
   }),
   signedIn({
@@ -6535,7 +6590,9 @@ const tests: Test[] = [
       await page.locator("dialog.settings").waitFor({ state: "hidden" });
       await page.locator(".topbar").getByRole("button", { name: "Export" }).click();
       const dialog = page.locator("dialog[open]");
-      await dialog.locator("#export-unbranded").waitFor();
+      const toggle = dialog.getByRole("switch", { name: /^Meltemi branding/ });
+      await toggle.waitFor();
+      assert.equal(await toggle.isEnabled(), true);
       assert.equal(await dialog.locator("[data-donation]").count(), 0);
     },
   }),
@@ -7496,6 +7553,8 @@ const tests: Test[] = [
   }),
   ...contextActionTests({ output, analysed, until }),
   ...diagramStarterTests({ output, templates, analysed, openTemplate, expectOpen }),
+  ...importDialogTests({ output, analysed, expectOpen }),
+  ...exportDialogTests({ output, analysed }),
   ...storyLifecycleTests({ output, until }),
   ...connectorSelectionTests({ output, analysed }),
   importedConnectorEditingTest({ output, analysed }),

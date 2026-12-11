@@ -29,6 +29,19 @@ console.log(result.text); // the .meltemi sheet
 for (const finding of result.findings) console.log(finding);
 ```
 
+A source read from a file takes `fileName`, which names its diagrams and is named in the sheet's
+header. A source without a file, such as pasted text, takes `name` instead, which names a diagram
+its source leaves unnamed and never reaches the header. Each diagram of the result carries the
+`title` its source gives it, or `null`. `suggestedName` proposes the name of the file to create:
+
+```ts
+import { importText, suggestedName } from "@meltemi/diagrams-import";
+
+const pasted = "sequenceDiagram\n  Alice->>John: Hello\n";
+const name = suggestedName(importText(pasted)); // "imported-sequence"
+const result = importText(pasted, { name }); // diagram imported_sequence: sequence
+```
+
 ## Documentation
 
 - [Mermaid coverage](https://github.com/askenaz-dev/meltemi-diagrams/blob/main/docs/import/mermaid.md)

@@ -1,12 +1,12 @@
 // The donation path (`playground-exports`, "Exports without the branding"; `account-panel`,
 // "Profile and the handle"): a person signed in who is not entitled to export without the Meltemi
 // branding, on a service with a sponsored account (the session answer's `support`), is told where to
-// donate. The link opens the sponsors page in a new tab and says so to a screen reader; the address
-// is the session's, which `supportOf` has made an `https:` one.
+// donate, under the export dialog's locked switch (`exports/branding.ts`) and in Profile. The link
+// opens the sponsors page in a new tab and says so to a screen reader; the address is the session's,
+// which `supportOf` has made an `https:` one.
 
-import { messages } from "../messages/index.js";
 import { h, icon } from "../ui.js";
-import type { Session, Support } from "./session.js";
+import type { Support } from "./session.js";
 
 /** A heart, in the canvas's 16 × 16 style. */
 const HEART =
@@ -36,25 +36,4 @@ export function donationLink(support: Support, label: string, newTab: string): H
     icon(OUT),
     h("span", { class: "sr-only" }, ` ${newTab}`),
   );
-}
-
-/** The support of a session that may donate: signed in on the page, not entitled, and supported. */
-export function supportFor(session: Session): Support | undefined {
-  if (session.kind !== "cookie" || session.user.entitlements.unbranded) return undefined;
-  return session.support;
-}
-
-/**
- * The export dialog's line under the Theme field, in the place of the box an entitled person has:
- * the link and the words that a donation made with the GitHub account linked to this one is
- * recognised when the account panel is opened. Nothing for anybody else.
- */
-export function donationLine(session: Session): HTMLElement[] {
-  const support = supportFor(session);
-  if (!support) return [];
-  const m = messages().exports;
-  const hint = h("span", { class: "field-hint", id: "export-donation-hint" }, m.donateHint);
-  const link = donationLink(support, m.donate, m.newTab);
-  link.setAttribute("aria-describedby", hint.id);
-  return [h("div", { class: "donation-line", "data-donation": "" }, link, hint)];
 }

@@ -11,6 +11,11 @@ export type SceneRole =
   | "event"
   | "motion"
   | "tag"
+  /**
+   * A sequence message's number under `autonumber`: its disc and its digits, in the message's group
+   * after its label, so that what is drawn along the arrow passes under it.
+   */
+  | "number"
   /** A gantt chart's grid, tick labels, excluded days and today line: never sketched or faded. */
   | "axis";
 export type TextAnchor = "start" | "middle" | "end";

@@ -398,6 +398,20 @@ const SEQUENCE = `diagram payment: sequence {
 }
 `;
 
+/** Two numbered messages, the second tagged: their outlines leave the discs uncovered. */
+const NUMBERED = `diagram talk: sequence {
+  autonumber
+
+  participant alice "Alice"
+  participant john "John"
+
+  alice -> john: "Hello John, how are you?" as hello
+  john --> alice: "I feel great!" as great {
+    tag "v2"
+  }
+}
+`;
+
 /** A call followed by what it causes, flat: Alt+N nests them. */
 const CALLS = `diagram payment: sequence {
   actor customer "Customer"
@@ -7593,6 +7607,103 @@ const tests: {
       await h.settled();
       assert.match(h.text, /as authorize \{\n {4}tag "v2"\n {2}\}/);
       assert.doesNotMatch(h.text, /PKCE/);
+    },
+  },
+  {
+    name: "sequence numbers: a message's outline leaves its number's disc uncovered",
+    text: NUMBERED,
+    async run(h) {
+      const page = h.page;
+      /**
+       * The hole of an outline's mask and the disc of a message's number, both in the overlay's
+       * user units: the hole must hold the disc, whose centre the outline crosses.
+       */
+      const holeAndDisc = (cls: string, key: string) =>
+        page.evaluate(
+          ([cls, key]) => {
+            const overlay = document.querySelector<SVGSVGElement>("svg.overlay")!;
+            const line = overlay.querySelector(`polyline.${cls}`);
+            const id = /^url\(#(.+)\)$/.exec(line?.getAttribute("mask") ?? "")?.[1];
+            const circle = id ? overlay.querySelector(`[id="${id}"] circle`) : null;
+            const disc = document.querySelector(
+              `.content g[data-id="${key}"][data-role="number"] rect`,
+            );
+            if (!circle || !disc) return null;
+            const box = disc.getBoundingClientRect();
+            const toOverlay = overlay.getScreenCTM()!.inverse();
+            const centre = new DOMPoint(
+              box.x + box.width / 2,
+              box.y + box.height / 2,
+            ).matrixTransform(toOverlay);
+            const edge = new DOMPoint(box.x + box.width, box.y + box.height / 2).matrixTransform(
+              toOverlay,
+            );
+            return {
+              hole: {
+                x: Number(circle.getAttribute("cx")),
+                y: Number(circle.getAttribute("cy")),
+                r: Number(circle.getAttribute("r")),
+              },
+              disc: { x: centre.x, y: centre.y, r: edge.x - centre.x },
+            };
+          },
+          [cls, key],
+        );
+      const covers = (found: Awaited<ReturnType<typeof holeAndDisc>>, what: string) => {
+        assert.ok(found, `${what}: no hole in the outline's mask`);
+        assert.ok(Math.abs(found.hole.x - found.disc.x) < 0.5, `${what}: hole off the disc in x`);
+        assert.ok(Math.abs(found.hole.y - found.disc.y) < 0.5, `${what}: hole off the disc in y`);
+        assert.ok(found.hole.r >= found.disc.r, `${what}: hole smaller than the disc`);
+      };
+      // Selected: the outline runs from the disc's edge.
+      const hello = await arrowOf(h, "hello");
+      await page.mouse.click(hello.x, hello.y);
+      await h.settled();
+      covers(await holeAndDisc("outline", "hello"), "selected");
+      await page.screenshot({ path: join(output, "sequence-number-selected.png") });
+      // Hovered through its pill, while another message is selected.
+      const pill = await page
+        .locator('.content g[data-id="great"][data-role="tag"] rect')
+        .first()
+        .boundingBox();
+      assert.ok(pill);
+      await page.mouse.move(pill.x + pill.width / 2, pill.y + pill.height / 2);
+      await h.settled();
+      covers(await holeAndDisc("hover-outline", "great"), "hovered");
+      // Dragged down by 40: the hole goes with the disc.
+      await page.mouse.move(hello.x, hello.y);
+      await page.mouse.down();
+      await page.mouse.move(hello.x, hello.y + 20, { steps: 4 });
+      await page.mouse.move(hello.x, hello.y + 40, { steps: 4 });
+      const moving = await holeAndDisc("outline", "hello");
+      covers(moving, "dragged");
+      // The label moves with its message, once: it stays just above the arrow.
+      const label = await page
+        .locator('.content g[data-id="hello"][data-role="label"] text')
+        .first()
+        .boundingBox();
+      const arrow = await arrowOf(h, "hello");
+      assert.ok(label);
+      assert.ok(
+        label.y + label.height <= arrow.y && arrow.y - (label.y + label.height) < 12,
+        `the label sits ${arrow.y - (label.y + label.height)} px above its arrow while dragged`,
+      );
+      await page.screenshot({ path: join(output, "sequence-number-dragged.png") });
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+      await h.settled();
+    },
+  },
+  {
+    name: "sequence numbers: without autonumber the outline has no hole",
+    text: SEQUENCE,
+    async run(h) {
+      const page = h.page;
+      const pay = await arrowOf(h, "pay");
+      await page.mouse.click(pay.x, pay.y);
+      await h.settled();
+      assert.equal(await page.locator(".overlay polyline.outline").getAttribute("mask"), null);
+      assert.equal(await page.locator('.content [data-role="number"]').count(), 0);
     },
   },
   // Spanish: the page's `lang` sets the canvas's words. Only the canvas's own words are checked;

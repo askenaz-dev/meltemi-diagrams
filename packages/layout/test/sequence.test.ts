@@ -788,7 +788,7 @@ describe("drawing", () => {
   it("numbers messages from the autonumber start", () => {
     const result = run("  autonumber 5\n  a -> b\n  b -> a");
     const numbers = groups(result.scene!, "relation").flatMap((g) =>
-      g.items.flatMap((i) => (i.kind === "text" ? [i.text] : [])),
+      texts(g.items.filter((i) => i.kind === "group" && i.role === "number")),
     );
     expect(numbers).toEqual(["5", "6"]);
   });
@@ -797,6 +797,56 @@ describe("drawing", () => {
     const result = run('  a -> b\n  note n over a, b "Both"\n  divider "Phase"\n  delay "Later"');
     expect(result.boxes!.has("n")).toBe(true);
     expect(texts(groups(result.scene!, "event"))).toEqual(["Both", "Phase", "Later"]);
+  });
+});
+
+describe("a message's number over its arrow", () => {
+  const message = (result: LayoutResult, key: string) =>
+    groups(result.scene!, "relation").find((g) => g.id === key)!;
+  /** The kinds and roles of a group's items, in drawing order. */
+  const order = (group: GroupItem) =>
+    group.items.map((i) => (i.kind === "group" ? `group:${i.role}` : i.kind));
+
+  it("draws the disc and the digits as a group of role number after the label", () => {
+    const result = run('  autonumber\n  alice -> john: "Hello" as hello');
+    const group = message(result, "hello");
+    expect(order(group)).toEqual(["polyline", "path", "group:label", "group:number"]);
+    const number = group.items[3] as GroupItem;
+    expect(number.id).toBe("hello");
+    expect(number.items.map((i) => i.kind)).toEqual(["rect", "text"]);
+    expect(texts(number.items)).toEqual(["1"]);
+  });
+
+  it("gives the disc's box, 16 across and centred on the arrow's start", () => {
+    const result = run('  autonumber\n  alice -> john: "Hello" as hello');
+    const start = result.connectors!.get("hello")!.points[0]!;
+    expect(result.numbers!.get("hello")).toEqual({
+      x: start.x - 8,
+      y: start.y - 8,
+      width: 16,
+      height: 16,
+    });
+    // The drawn disc is the same box in the scene, moved by the offset.
+    const disc = (message(result, "hello").items[3] as GroupItem).items[0]!;
+    const offset = result.offset!;
+    expect(disc).toMatchObject({ x: start.x - 8 + offset.x, y: start.y - 8 + offset.y });
+  });
+
+  it("puts the number before the pills of the message's tags", () => {
+    const result = run('  autonumber\n  alice -> john: "Hello" as hello { tag "v2" }');
+    expect(order(message(result, "hello"))).toEqual([
+      "polyline",
+      "path",
+      "group:label",
+      "group:number",
+      "group:tag",
+    ]);
+  });
+
+  it("draws no number and gives none without autonumber", () => {
+    const result = run('  alice -> john: "Hello" as hello');
+    expect(order(message(result, "hello"))).toEqual(["polyline", "path", "group:label"]);
+    expect(result.numbers!.size).toBe(0);
   });
 });
 

@@ -297,7 +297,8 @@ densos en vistas.
 - Los elementos con `url` se dibujan dentro de un `<a href>` en su grupo; un `link` para todo el
   dibujo envuelve todo lo dibujado en un único `<a href>`.
 - Cada elemento y cada relación es un `<g data-id="..." data-role="element|relation">`; las
-  etiquetas de relación son un `<g data-role="label">` anidado. Los editores pueden relacionar los
+  etiquetas de relación son un `<g data-role="label">` anidado, y el disco y las cifras de un
+  mensaje de secuencia numerado, un `<g data-role="number">` anidado después. Los editores pueden relacionar los
   clics con los ids gracias a estos atributos. Una línea libre es un grupo de elemento cuya
   etiqueta se anida del mismo modo. La cuadrícula, las etiquetas del eje, los días
   excluidos y la línea de hoy de un diagrama de Gantt son un único

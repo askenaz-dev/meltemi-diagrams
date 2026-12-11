@@ -229,6 +229,11 @@ export interface LayoutResult {
    * message key or participant id, in source order, in diagram coordinates.
    */
   readonly tags?: ReadonlyMap<string, readonly Box[]>;
+  /**
+   * Sequence diagrams under `autonumber`: the disc of every numbered message, by message key, in
+   * diagram coordinates. Outlines leave it uncovered, as they leave the pills of `tags`.
+   */
+  readonly numbers?: ReadonlyMap<string, Box>;
   /** The route of every relation, by relation key, in diagram coordinates. */
   readonly connectors?: ReadonlyMap<string, ConnectorGeometry>;
   /**
