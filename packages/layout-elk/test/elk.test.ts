@@ -281,6 +281,49 @@ describe("layout with ELK", () => {
     ]);
   });
 
+  const boxesOverlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const middle = (b: { x: number; y: number; width: number; height: number }) => ({
+    x: b.x + b.width / 2,
+    y: b.y + b.height / 2,
+  });
+
+  it("keeps the boxes a column moves clear of the others", () => {
+    const source = `diagram d: flow {\n  direction LR\n  layout auto\n  node web\n  node app\n  node db1\n  node db2\n  node db3\n  node cache\n  web -> app\n  app -- db1\n  app -- cache\n  placement {\n    column db1, db2, db3\n  }\n}\n`;
+    const compilation = compile(source);
+    const result = layoutDiagram(compilation, compilation.document.diagrams[0]!, { engine });
+    expect(result.diagnostics.map((d) => d.code)).toEqual([]);
+    const ids = ["web", "app", "db1", "db2", "db3", "cache"];
+    const boxes = ids.map((id) => result.boxes!.get(id)!);
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        expect(boxesOverlap(boxes[i]!, boxes[j]!), `${ids[i]} and ${ids[j]}`).toBe(false);
+      }
+    }
+    const xs = ["db1", "db2", "db3"].map((id) => middle(result.boxes!.get(id)!).x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(0.5);
+    // The connector to the moved box is orthogonal, as the engine's are.
+    const relation = result.scene!.items.find(
+      (i): i is GroupItem => i.kind === "group" && i.role === "relation" && i.id.includes("db1"),
+    )!;
+    const line = relation.items.find((i): i is PolylineItem => i.kind === "polyline")!;
+    for (let k = 1; k < line.points.length; k++) {
+      const [p, q] = [line.points[k - 1]!, line.points[k]!];
+      expect(Math.abs(p.x - q.x) < 0.5 || Math.abs(p.y - q.y) < 0.5).toBe(true);
+    }
+  });
+
+  it("keeps an aligned row in its order, pushing on the boxes in the way", () => {
+    const source = `diagram d: flow {\n  direction LR\n  layout auto\n  group api "API" {\n    node db1 "Primary"\n    node db2 "Replica"\n    node db3 "Archive"\n    node app "App"\n    node cache "Cache"\n  }\n  node web "Web"\n  web -> app as e1\n  app -- db1 as e2\n  app -- cache as e3\n  placement {\n    route e1 from web.east to app.west\n    route e2 from app.east to db1.west\n    route e3 from app.south to cache.north\n    column db1, db2, db3\n    row app, db1\n  }\n}\n`;
+    const compilation = compile(source);
+    const result = layoutDiagram(compilation, compilation.document.diagrams[0]!, { engine });
+    expect(result.diagnostics.map((d) => d.code)).toEqual([]);
+    const [web, app, db1] = ["web", "app", "db1"].map((id) => result.boxes!.get(id)!);
+    expect(web!.x + web!.width).toBeLessThan(app!.x);
+    expect(app!.x + app!.width).toBeLessThan(db1!.x);
+    expect(middle(app!).y).toBeCloseTo(middle(db1!).y, 1);
+  });
+
   it("arranges an automatic free diagram left to right without overlaps", () => {
     const free = `diagram slide: free {\n  layout auto\n  box a "Ingest"\n  box b "Process"\n  box c "Publish"\n  group g "Workers" {\n    text note "Scaled out"\n  }\n  a -> b\n  b -> c\n}\n`;
     const compilation = compile(free);

@@ -16,8 +16,21 @@ export interface ConstraintConflict {
   readonly message: string;
 }
 
+/** How the solver keeps the boxes it moves clear of the others. */
+export interface SolverOptions {
+  /**
+   * Pushes a box the solver moved off the boxes it lands on, along an axis no constraint holds it
+   * on, `spacing` apart. Off by default.
+   */
+  readonly separate?: boolean;
+  /** Two boxes that may overlap, such as boxes on different layers or one inside the other. */
+  readonly mayOverlap?: (a: string, b: string) => boolean;
+}
+
 const ROUNDS = 20;
 const TOLERANCE = 0.5;
+/** What moving a box the arrangement left alone costs, beside moving one a constraint moved. */
+const UNMOVED_PENALTY = 1e6;
 
 function edgeValue(box: SolverBox, edge: AlignEdge): number {
   switch (edge) {
@@ -59,18 +72,168 @@ const moveTo = (box: SolverBox, axis: "x" | "y", value: number) => {
   box.center = axis === "x" ? { x: value, y: box.center.y } : { x: box.center.x, y: value };
 };
 
+/** The axes a box may not move along: those an `align` or an `order` holds it on. */
+function heldAxes(
+  constraints: readonly ConstraintEntry[],
+  defaultAxis: "horizontal" | "vertical",
+): Map<string, Set<"x" | "y">> {
+  const held = new Map<string, Set<"x" | "y">>();
+  for (const entry of constraints) {
+    let axis: "x" | "y" | null = null;
+    if (entry.edge) axis = horizontalEdge(entry.edge) ? "x" : "y";
+    else if (entry.kind === "order") {
+      axis = (entry.axis ?? defaultAxis) === "horizontal" ? "x" : "y";
+    }
+    if (axis === null || entry.targets.length < 2) continue;
+    for (const id of entry.targets) {
+      const axes = held.get(id) ?? new Set();
+      axes.add(axis);
+      held.set(id, axes);
+    }
+  }
+  return held;
+}
+
+/** How far two boxes overlap along each axis; both positive when they overlap. */
+function overlap(a: SolverBox, b: SolverBox): { x: number; y: number } {
+  return {
+    x: (a.width + b.width) / 2 - Math.abs(a.center.x - b.center.x),
+    y: (a.height + b.height) / 2 - Math.abs(a.center.y - b.center.y),
+  };
+}
+
+/**
+ * Plans moving `id` along `axis` to `to`, pushing on, in the same direction and `spacing` apart,
+ * every box it would then overlap ahead of it. Returns the planned centres, or null when a box in
+ * the way is fixed or held on that axis.
+ */
+function planPush(
+  id: string,
+  axis: "x" | "y",
+  to: number,
+  boxes: ReadonlyMap<string, SolverBox>,
+  held: ReadonlyMap<string, ReadonlySet<"x" | "y">>,
+  spacing: number,
+  mayOverlap: ((a: string, b: string) => boolean) | undefined,
+  plan: Map<string, number> = new Map(),
+): Map<string, number> | null {
+  const box = boxes.get(id)!;
+  const from = plan.get(id) ?? along(box, axis);
+  const direction = Math.sign(to - from);
+  plan.set(id, to);
+  if (direction === 0) return plan;
+  const across = axis === "x" ? "y" : "x";
+  for (const [otherId, other] of boxes) {
+    if (otherId === id || mayOverlap?.(id, otherId)) continue;
+    const crossing =
+      (extent(box, across) + extent(other, across)) / 2 -
+      Math.abs(along(box, across) - along(other, across));
+    if (crossing <= TOLERANCE) continue;
+    const at = plan.get(otherId) ?? along(other, axis);
+    // Only what lies ahead of where the box was is pushed; what it leaves behind stays.
+    if ((at - from) * direction <= 0) continue;
+    const reach = (extent(box, axis) + extent(other, axis)) / 2 + spacing;
+    if ((at - to) * direction >= reach - TOLERANCE) continue;
+    if (other.fixed || held.get(otherId)?.has(axis)) return null;
+    if (!planPush(otherId, axis, to + direction * reach, boxes, held, spacing, mayOverlap, plan)) {
+      return null;
+    }
+  }
+  return plan;
+}
+
+/** How far a plan moves its boxes, in total. */
+function planCost(
+  plan: ReadonlyMap<string, number>,
+  boxes: ReadonlyMap<string, SolverBox>,
+  axis: "x" | "y",
+): number {
+  let cost = 0;
+  for (const [id, at] of plan) cost += Math.abs(at - along(boxes.get(id)!, axis));
+  return cost;
+}
+
+/**
+ * Moves apart the overlapping boxes of which the solver moved at least one. One of the two moves
+ * along an axis no constraint holds it on, away from the other and `spacing` clear of it, keeping
+ * the side it is on, and pushes on the boxes it would land on. The cheapest such move is taken; a
+ * box the arrangement left alone moves first only when no moved box can. Returns whether anything
+ * moved.
+ */
+function separate(
+  boxes: ReadonlyMap<string, SolverBox>,
+  moved: Set<string>,
+  held: ReadonlyMap<string, ReadonlySet<"x" | "y">>,
+  spacing: number,
+  mayOverlap: ((a: string, b: string) => boolean) | undefined,
+): boolean {
+  const ids = [...boxes.keys()];
+  let pushed = false;
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) {
+      const [aId, bId] = [ids[i]!, ids[j]!];
+      if (!moved.has(aId) && !moved.has(bId)) continue;
+      const [a, b] = [boxes.get(aId)!, boxes.get(bId)!];
+      if (a.fixed && b.fixed) continue;
+      const depth = overlap(a, b);
+      if (depth.x <= TOLERANCE || depth.y <= TOLERANCE) continue;
+      if (mayOverlap?.(aId, bId)) continue;
+      let best: { axis: "x" | "y"; plan: Map<string, number>; cost: number } | null = null;
+      for (const [id, box, other] of [
+        [aId, a, b],
+        [bId, b, a],
+      ] as const) {
+        if (box.fixed) continue;
+        for (const axis of ["y", "x"] as const) {
+          if (held.get(id)?.has(axis)) continue;
+          const offset = along(box, axis) - along(other, axis);
+          // Boxes with the same centre on this axis: the later one goes down or right.
+          const direction = offset > 0 || (offset === 0 && box === b) ? 1 : -1;
+          const reach = (extent(box, axis) + extent(other, axis)) / 2 + spacing;
+          const plan = planPush(
+            id,
+            axis,
+            along(other, axis) + direction * reach,
+            boxes,
+            held,
+            spacing,
+            mayOverlap,
+          );
+          if (!plan) continue;
+          const cost = planCost(plan, boxes, axis) + (moved.has(id) ? 0 : UNMOVED_PENALTY);
+          if (best === null || cost < best.cost) best = { axis, plan, cost };
+        }
+      }
+      if (best === null) continue;
+      for (const [id, at] of best.plan) {
+        const box = boxes.get(id)!;
+        if (Math.abs(at - along(box, best.axis)) <= TOLERANCE) continue;
+        moveTo(box, best.axis, at);
+        moved.add(id);
+        pushed = true;
+      }
+    }
+  }
+  return pushed;
+}
+
 /**
  * Moves free boxes until every constraint holds, for a bounded number of rounds, and returns the
- * constraints that still do not hold. Fixed boxes never move.
+ * constraints that still do not hold. Fixed boxes never move. With `separate`, a box the solver
+ * moves onto another is pushed clear of it along an axis no constraint holds it on.
  */
 export function solveConstraints(
   constraints: readonly ConstraintEntry[],
   boxes: ReadonlyMap<string, SolverBox>,
   defaultAxis: "horizontal" | "vertical",
   spacing: number,
+  options: SolverOptions = {},
 ): ConstraintConflict[] {
   const members = (entry: ConstraintEntry) =>
     entry.targets.map((id) => boxes.get(id)).filter((b): b is SolverBox => b !== undefined);
+  const start = new Map([...boxes].map(([id, box]) => [id, box.center]));
+  const held = options.separate ? heldAxes(constraints, defaultAxis) : new Map();
+  const movedIds = new Set<string>();
   for (let round = 0; round < ROUNDS; round++) {
     let moved = false;
     for (const entry of constraints) {
@@ -112,6 +275,10 @@ export function solveConstraints(
         moveTo(mover, current.axis, along(mover, current.axis) + direction * push);
         moved = true;
       }
+    }
+    if (options.separate) {
+      for (const [id, box] of boxes) if (box.center !== start.get(id)) movedIds.add(id);
+      if (separate(boxes, movedIds, held, spacing, options.mayOverlap)) moved = true;
     }
     if (!moved) break;
   }

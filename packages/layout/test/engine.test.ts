@@ -449,6 +449,47 @@ describe("constraints", () => {
     expect(center(s, "c").x).toBe(center(s, "a").x);
   });
 
+  it("moves a column off the box it lands on, along the column", () => {
+    const s = scene(`${free}  placement {\n    column a, c\n  }`, { engine: gridEngine }, "auto");
+    const [a, b, c] = ["a", "b", "c"].map((id) => rect(s, id));
+    expect([overlaps(a!, b!), overlaps(b!, c!), overlaps(a!, c!)]).toEqual([false, false, false]);
+    expect(center(s, "a").x).toBe(center(s, "c").x);
+    // The grid puts `b` where the column lands; the boxes go up and down from it, 40 px apart.
+    expect(b!.y - (a!.y + a!.height)).toBe(40);
+    expect(c!.y - (b!.y + b!.height)).toBe(40);
+  });
+
+  it("never moves a placed box to make room", () => {
+    const result = run(
+      `${free}  placement {\n    place b at (340, 100)\n    column a, c\n  }`,
+      { engine: gridEngine },
+      "assisted",
+    );
+    const box = result.boxes!.get("b")!;
+    expect({ x: box.x + box.width / 2, y: box.y + box.height / 2 }).toEqual({ x: 340, y: 100 });
+    const [a, b, c] = ["a", "b", "c"].map((id) => rect(result.scene!, id));
+    expect([overlaps(a!, b!), overlaps(b!, c!)]).toEqual([false, false]);
+  });
+
+  it("leaves a box on another layer where a constraint puts it", () => {
+    const layered = run(
+      '  layers back, main\n  node a "A" { layer back }\n  b["B"]\n  c["C"]\n  a -> b\n  b -> c\n  placement {\n    column a, c\n  }',
+      { engine: gridEngine },
+      "auto",
+    );
+    const s = layered.scene!;
+    const [a, b, c] = ["a", "b", "c"].map((id) => rect(s, id));
+    expect(overlaps(a!, b!)).toBe(true);
+    expect(overlaps(b!, c!)).toBe(false);
+  });
+
+  it("reports the overlap a constraint leaves when nothing may move", () => {
+    const result = run(
+      '  a["A"]\n  b["B"]\n  placement {\n    place a at (100, 100)\n    place b at (100, 100)\n    row a, b\n  }',
+    );
+    expect(result.codes).toContain("layout.overlap");
+  });
+
   it("reports a conflict between placed boxes and still renders", () => {
     const result = run(
       '  a["A"]\n  b["B"]\n  placement {\n    place a at (100, 100)\n    place b at (400, 160)\n    row a, b\n  }',

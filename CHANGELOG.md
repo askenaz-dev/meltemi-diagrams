@@ -8,6 +8,12 @@ Every package of Meltemi Diagrams, the CLI and the VS Code extension share one v
 
 ### Language and drawing
 
+- Constraints no longer draw boxes on top of each other. A box that `align`, `row`, `column`,
+  `order` or `distance` moves onto another box is moved off it along an axis no constraint holds,
+  40 px clear, keeping its side and pushing on the boxes in its way; placed boxes still never move.
+  A column of databases in `layout auto` no longer lands on the boxes the engine put there. In
+  `auto` mode, the connectors of the moved boxes stay orthogonal like the engine's routes instead
+  of turning diagonal.
 - Text keeps its spaces in every output. Leading, trailing and repeated spaces are drawn under
   the `system` and `embedded` font policies, on the canvas and in PNG and PDF, as `outlined`
   already drew them; a tab advances to the next tab stop, every four characters, and is no longer
