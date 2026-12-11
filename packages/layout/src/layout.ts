@@ -2012,11 +2012,21 @@ function layoutDrawing(
     diagram.properties.direction === "TB" || diagram.properties.direction === "BT"
       ? "vertical"
       : "horizontal";
+  // A box a constraint moves onto another is pushed clear of it, unless the two may overlap: on
+  // different layers, or one holding the other.
+  const mayOverlap = (a: string, b: string) => {
+    const first = diagram.elementsById.get(a);
+    const second = diagram.elementsById.get(b);
+    if (!first || !second) return true;
+    if ((first.layer ?? null) !== (second.layer ?? null)) return true;
+    return first.groupPath.includes(b) || second.groupPath.includes(a);
+  };
   for (const conflict of solveConstraints(
     diagram.constraints,
     solverBoxes,
     defaultAxis,
     ENGINE_SPACING.node,
+    { separate: true, mayOverlap },
   )) {
     diagnostics.push({
       code: "layout.constraint-conflict",
@@ -2335,8 +2345,14 @@ function layoutDrawing(
         points = snapEnd(points, boxes.get(relation.to)!, "last");
       }
     } else {
+      // A connector the engine routed, whose end a constraint then moved, stays orthogonal like
+      // the engine's other routes.
+      const movedFromEngine =
+        kind === "auto" &&
+        engineRoute !== undefined &&
+        (movedByConstraints.has(relation.from) || movedByConstraints.has(relation.to));
       points = shapeRoute(
-        kind,
+        movedFromEngine ? "orthogonal" : kind,
         anchors.points,
         { first: anchors.points[0]!, last: anchors.points[anchors.points.length - 1]!, via },
         anchors.fromSide,

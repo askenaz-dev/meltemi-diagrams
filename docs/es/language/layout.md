@@ -169,6 +169,15 @@ Las restricciones van en bloques `placement` y se cumplen en todos los modos:
     de las que no están colocadas;
   - las cajas ordenadas se empujan más allá de su predecesora más 40 px;
   - una caja más cercana que `distance` se aleja.
+- **Lejos de las demás.** Una caja que el solucionador mueve sobre otra caja de la misma capa se
+  aparta de ella, a 40 px: por un eje que ningún `align`, `row`, `column` u `order` le fija (las
+  cajas de una columna suben o bajan, las de una fila van a izquierda o derecha), alejándose de la
+  otra caja sin cambiar de lado y empujando las cajas que encuentra. Se elige el movimiento más
+  pequeño, y una caja que colocó el motor y que ninguna restricción movió solo hace sitio cuando
+  ninguna caja movida puede. Las cajas de capas distintas, y una caja dentro de otra, pueden
+  superponerse; un solape que ninguna caja libre puede deshacer sigue siendo `layout.overlap`.
+- **Sus conectores.** En el modo `auto`, un conector `auto` cuyo extremo movió una restricción se
+  dibuja ortogonal, como las rutas del motor, en lugar de recto entre sus anclas.
 - **Conflictos.** Lo que sigue sin cumplirse después de 20 rondas es `layout.constraint-conflict`
   (error) en la instrucción, que nombra las cajas y cuánto se desvían. El dibujo se hace de todos
   modos.

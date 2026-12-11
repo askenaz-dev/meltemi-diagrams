@@ -152,6 +152,14 @@ Constraints go in `placement` blocks and hold in every mode:
   - aligned boxes take the first placed member as reference, or else the mean of the free ones;
   - ordered boxes are pushed past their predecessor plus 40 px;
   - a box closer than `distance` is pushed away.
+- **Clear of the others.** A box the solver moves onto another box of the same layer is moved off
+  it, 40 px clear: along an axis no `align`, `row`, `column` or `order` holds it on (a column's
+  boxes go up or down, a row's left or right), away from the other box and keeping its side, pushing
+  on the boxes in its way. The smallest move is taken, and a box the engine placed and no constraint
+  moved makes room only when no moved box can. Boxes on different layers, and a box inside another,
+  may overlap; an overlap no free box can undo is still `layout.overlap`.
+- **Their connectors.** In `auto` mode an `auto` connector whose end a constraint moved is drawn
+  orthogonal, like the engine's routes, instead of straight between its anchors.
 - **Conflicts.** What still fails after 20 rounds is `layout.constraint-conflict` (error) on the
   statement, naming the boxes and how far off they are. The picture is still drawn.
 - **`manual`.** Every box is placed, so constraints only check the positions.

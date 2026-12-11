@@ -71,7 +71,12 @@ export {
   type ListArrangement,
 } from "./free.js";
 export * from "./engine.js";
-export { solveConstraints, type ConstraintConflict, type SolverBox } from "./constraints.js";
+export {
+  solveConstraints,
+  type ConstraintConflict,
+  type SolverBox,
+  type SolverOptions,
+} from "./constraints.js";
 export { checkComposition, stacked, type CheckedConnector } from "./checks.js";
 export { auditLabels, type LabelProblem, type PlacedText } from "./audit.js";
 export {
