@@ -2,7 +2,9 @@
 
 ## Purpose
 The shapes of connectors (`auto`, `orthogonal`, `polyline`, `bezier`), how they leave and enter box sides, and the lanes that keep parallel relations apart.
+
 ## Requirements
+
 ### Requirement: Route kinds
 A flow diagram SHALL accept the property `routing auto|orthogonal|polyline|bezier`, `auto` by default, and relations SHALL accept the style property `routing` with the same values, through `style` statements, classes and `rule relation`. A relation's route SHALL take its own `routing`, else the diagram's:
 
@@ -158,3 +160,9 @@ A free `line` object SHALL be routed by the rules of "Route kinds" from its writ
 - **WHEN** `line l from (0, 0) to (100, 0)` has `style l { routing curved }`
 - **THEN** `prop.invalid-value` is reported on `curved` listing `auto, orthogonal, polyline, bezier`
 
+### Requirement: Connectors of moved boxes
+In `auto` mode, a connector with `routing auto` that the engine routed, one of whose ends a constraint then moved, SHALL be drawn as an `orthogonal` connector through its anchors, like the engine's other routes. Other routing values, and connectors whose ends did not move, SHALL be drawn as before.
+
+#### Scenario: A moved end
+- **WHEN** a `layout auto` flow diagram has `app -- db1` and a `column db1, db2, db3` moves `db1`
+- **THEN** every segment of the connector between `app` and `db1` is horizontal or vertical
