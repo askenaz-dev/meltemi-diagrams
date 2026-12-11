@@ -59,6 +59,11 @@ export interface ImportedDiagram {
   readonly type: ImportedType;
   /** The model a C4 view draws; it is written in the same sheet. */
   readonly model: string | null;
+  /**
+   * The name the source gives the diagram: the PlantUML block's name, its title or the nearest
+   * Markdown heading, as written; null when the source names it nowhere.
+   */
+  readonly title: string | null;
   readonly source: {
     readonly format: SourceFormat;
     /** The source's diagram type: `flowchart`, `sequenceDiagram`, `component`, `C4Container`… */

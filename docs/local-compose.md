@@ -99,7 +99,10 @@ folders. Use **Import project…** for a project archive and **Download → Proj
 source back to your computer. Editing that downloaded copy does not automatically update the
 workspace; import it explicitly when you want to bring it back.
 
-The browser's exports still produce pictures, HTML players, catalogs and supported videos.
+The browser's exports still produce pictures, HTML players, catalogs and supported videos. The
+local workspace is your own machine, so the export dialog's **Meltemi branding** switch works here
+without an account: turn it off to leave the strip at the foot of the sheet out, as
+`meltemi-diagrams export` does with a theme whose `frame` is `none`.
 The MCP `preview` tool draws SVG or PNG locally. See [the web app](web-app.md) for exports and
 [drawing with agents](agents.md) for the diagramming workflow.
 

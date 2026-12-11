@@ -146,6 +146,8 @@ export function openDialog(
     drawer?: boolean;
     /** A settings dialog: wide and tall, with a list of sections beside the one shown. */
     settings?: boolean;
+    /** A class of the dialog's own, for its layout (`import`, `export`). */
+    kind?: string;
     label?: string;
     /** Where focus goes when the dialog closes, when its action says (a row it made, say). */
     returnTo?: () => HTMLElement | undefined;
@@ -159,6 +161,7 @@ export function openDialog(
       options.wide ? "wide" : "",
       options.drawer ? "drawer" : "",
       options.settings ? "settings" : "",
+      options.kind ?? "",
     ]
       .filter(Boolean)
       .join(" "),

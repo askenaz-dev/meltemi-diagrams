@@ -84,8 +84,9 @@ without the effect before `d` and from `d + n·D` on; in between, the phase is
 | pulse  | halo scaled `1 + 0.15·p` with opacity `0.7·(1 − p)`; on a relation, a glow 6 px wider with opacity `0.5·(1 − p)`                                                                                                           |
 | trace  | grown fraction `g = min(1, p / 0.8)` of the track (from its end, reversed): the track 2 px wider with a dash as long as the track at offset `L·(1 − g)`, and a dot at `g`; opacity 1, then `(1 − p) / 0.2` after `p = 0.8` |
 
-A trace is drawn inside its relation's group, under the label, so the label stays readable; the
-other overlays are drawn above everything.
+A trace is drawn inside its relation's group, under the label, and under a sequence message's
+number and tags, so they stay readable; particles are placed the same way. The other overlays are
+drawn above everything.
 
 ## Exports
 

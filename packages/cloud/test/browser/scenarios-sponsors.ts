@@ -86,10 +86,11 @@ export const sponsorScenarios: readonly Scenario[] = [
       await page.keyboard.press("Escape");
       await page.locator("dialog.settings").waitFor({ state: "hidden" });
       await page.locator(".topbar").getByRole("button", { name: "Export", exact: true }).click();
-      await page
+      const toggle = page
         .locator("dialog[open]")
-        .getByLabel("Export without the Meltemi branding")
-        .waitFor();
+        .getByRole("switch", { name: /^Meltemi branding/ });
+      await toggle.waitFor();
+      assert.equal(await toggle.isEnabled(), true);
       assert.equal(await page.locator("dialog[open] [data-donation]").count(), 0);
       await page.keyboard.press("Escape");
 

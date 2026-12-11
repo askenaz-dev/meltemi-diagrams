@@ -252,10 +252,10 @@ export const viewingScenarios: Scenario[] = [
       await analysed(page);
       await page.locator(".topbar").getByRole("button", { name: "Export" }).click();
       const dialog = page.locator("dialog[open]");
-      await dialog.getByLabel("Format").selectOption("svg");
+      await dialog.locator(`.format-groups input[value="svg"]`).check();
       const [download] = await Promise.all([
         page.waitForEvent("download", { timeout: 60_000 }),
-        dialog.getByRole("button", { name: "Export", exact: true }).click(),
+        dialog.locator(".dialog-actions .primary").click(),
       ]);
       assert.match(download.suggestedFilename(), /\.svg$/);
       const svg = await readFile((await download.path()) ?? "", "utf8");

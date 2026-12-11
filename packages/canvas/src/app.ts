@@ -3917,16 +3917,19 @@ export class CanvasApp {
       if (element) outline(element, "highlight");
     }
     const drag = this.drag;
-    // A message's outline runs along its arrow and stops at its tags' pills, which stay readable
-    // over it: a mask with a hole for each pill, moved with the message while it is dragged.
+    // A message's outline runs along its arrow and stops at its number's disc and its tags' pills,
+    // which stay readable over it: a mask with a hole for each, moved with the message while it
+    // is dragged.
     let masks = 0;
     const route = (id: string, points: readonly Point[], cls: string) => {
       const line = s("polyline", {
         class: cls,
         points: points.map((p) => `${p.x},${p.y}`).join(" "),
       });
-      const tags = this.relations.get(id)?.tags ?? [];
-      if (tags.length > 0) {
+      const relation = this.relations.get(id);
+      const tags = relation?.tags ?? [];
+      const disc = relation?.numberBox;
+      if (tags.length > 0 || disc) {
         const shift = drag?.kind === "event" && drag.moving && drag.key === id ? drag.delta : 0;
         const mask = s("mask", {
           id: `${this.maskPrefix}-${masks++}`,
@@ -3946,6 +3949,18 @@ export class CanvasApp {
               width: pill.width,
               height: pill.height,
               rx: pill.height / 2,
+              fill: "black",
+            }),
+          );
+        }
+        if (disc) {
+          // The disc as drawn, and a pixel more: the outline stops just outside its edge.
+          const round = this.screenBox({ ...disc, y: disc.y + shift });
+          mask.append(
+            s("circle", {
+              cx: round.x + round.width / 2,
+              cy: round.y + round.height / 2,
+              r: round.width / 2 + 1,
               fill: "black",
             }),
           );
@@ -5059,8 +5074,11 @@ export class CanvasApp {
   private previewEvent(key: string, dy: number): void {
     const svg = this.content.querySelector("svg");
     if (!svg) return;
-    for (const g of svg.querySelectorAll(`g[data-id="${cssEscape(key)}"]`)) {
+    const groups = `g[data-id="${cssEscape(key)}"]`;
+    for (const g of svg.querySelectorAll(groups)) {
       const role = g.getAttribute("data-role");
+      // A message's label is drawn inside the message's group, which already moves it.
+      if (g.parentElement?.closest(groups)) continue;
       if (role === "relation" || role === "event" || role === "label")
         g.setAttribute("transform", `translate(0 ${dy})`);
     }

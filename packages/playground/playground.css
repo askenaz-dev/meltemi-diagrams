@@ -65,6 +65,7 @@
   --pg-focus: #2563eb;
   --pg-error: #c4291c;
   --pg-warning: #9a6200;
+  --pg-success: #1a7f37;
   --pg-info: #2563eb;
   --pg-shadow: 0 8px 28px rgba(16, 24, 40, 0.18);
   --pg-code-bg: #fbfcfd;
@@ -150,6 +151,7 @@
     --pg-focus: #6ea2ff;
     --pg-error: #ff7a6b;
     --pg-warning: #e8b54a;
+    --pg-success: #4ac26b;
     --pg-info: #6ea2ff;
     --pg-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
     --pg-code-bg: #11141a;
@@ -189,6 +191,7 @@
   --pg-focus: #6ea2ff;
   --pg-error: #ff7a6b;
   --pg-warning: #e8b54a;
+  --pg-success: #4ac26b;
   --pg-info: #6ea2ff;
   --pg-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   --pg-code-bg: #11141a;
@@ -2915,6 +2918,382 @@ a.pg-menu-item {
   flex: 1;
 }
 
+/*
+ * The export dialog: the preview of the picture and what applies to every view on one side, the
+ * views behind tabs on the other. The preview keeps its frame's size while it is drawn again.
+ */
+.pg-dialog.export {
+  width: min(980px, calc(100vw - 32px));
+}
+
+.export-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.export-side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.export-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 240px;
+  box-sizing: border-box;
+  padding: 10px;
+  overflow: hidden;
+  border: 1px solid var(--pg-border);
+  border-radius: 8px;
+  background: var(--pg-surface);
+}
+
+/* A transparent picture sits on a checkered ground, so that its transparency shows. */
+.export-preview.transparent {
+  background: repeating-conic-gradient(var(--pg-surface-2) 0% 25%, var(--pg-surface) 0% 50%) 0 0 /
+    16px 16px;
+}
+
+.export-picture {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  animation: pg-fade-in var(--pg-motion-fast) var(--pg-ease);
+}
+
+.export-preview-note {
+  margin: 0;
+  color: var(--pg-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.export-size {
+  margin: -2px 0 0;
+  min-height: 1.4em;
+  color: var(--pg-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.export-branding {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--pg-border);
+  border-radius: 6px;
+}
+
+.export-branding-switch {
+  color: var(--pg-fg);
+  font-weight: 600;
+}
+
+/* The checkbox covers the whole switch, so that a press anywhere on it lands on the control. */
+.export-branding-switch .switch-input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.export-branding-switch.locked,
+.export-branding-switch.locked .switch-input {
+  cursor: not-allowed;
+}
+
+.export-branding-switch.locked .switch-track {
+  opacity: 0.55;
+}
+
+.export-lock {
+  display: inline-flex;
+  color: var(--pg-muted);
+}
+
+.export-lock svg {
+  width: 14px;
+  height: 14px;
+}
+
+.export-branding-note {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.export-branding-note .donation-link {
+  display: inline-flex;
+}
+
+.export-tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--pg-border);
+}
+
+.export-tab {
+  position: relative;
+  padding: 7px 10px;
+  border: 0;
+  background: none;
+  color: var(--pg-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--pg-motion-fast) var(--pg-ease);
+}
+
+.export-tab:hover {
+  color: var(--pg-fg);
+}
+
+.export-tab[aria-selected="true"] {
+  color: var(--pg-fg);
+}
+
+.export-tab::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  bottom: -1px;
+  left: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--pg-accent);
+  transform: scaleX(0);
+  transition: transform var(--pg-motion) var(--pg-ease);
+}
+
+.export-tab[aria-selected="true"]::after {
+  transform: scaleX(1);
+}
+
+.export-panel[hidden] {
+  display: none;
+}
+
+.export-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 12px;
+}
+
+.export-options .field {
+  margin: 6px 0;
+}
+
+.export-checks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 12px;
+}
+
+.export-checks .check,
+.export-checks .field {
+  margin: 4px 0;
+}
+
+.export-more {
+  margin: 8px 0 4px;
+  border-top: 1px solid var(--pg-border);
+}
+
+.export-more > summary {
+  padding: 8px 0 4px;
+  color: var(--pg-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.export-more > summary:hover {
+  color: var(--pg-fg);
+}
+
+.export-more[hidden] {
+  display: none;
+}
+
+.export-support {
+  margin: 4px 0 0;
+}
+
+.export-background input[type="text"] {
+  margin-top: 6px;
+}
+
+.dialog-actions .export-copy {
+  margin-inline-end: auto;
+  border-color: var(--pg-border);
+}
+
+/* A choice of a few values in a row: radios shown as joined buttons, still moved by the arrows. */
+.format-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.format-cluster {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.format-cluster-label {
+  color: var(--pg-muted);
+  font-size: 11px;
+}
+
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--pg-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.segmented-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 11px;
+  border-inline-start: 1px solid var(--pg-border);
+  color: var(--pg-fg);
+  font-size: 12.5px;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--pg-motion-fast) var(--pg-ease),
+    color var(--pg-motion-fast) var(--pg-ease);
+}
+
+.segmented-option:first-child {
+  border-inline-start: 0;
+}
+
+.segmented-option:hover {
+  background: var(--pg-surface-2);
+}
+
+.segmented-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmented-option:has(.segmented-input:checked) {
+  background: var(--pg-accent-soft);
+  color: var(--pg-accent);
+  font-weight: 600;
+}
+
+.segmented-option:has(.segmented-input:focus-visible) {
+  outline: 2px solid var(--pg-focus);
+  outline-offset: -2px;
+}
+
+/* A format the target or the browser does not allow: listed, and marked. */
+.segmented-option.unavailable {
+  color: var(--pg-muted);
+  text-decoration: line-through;
+}
+
+/*
+ * The import and export dialogs on a narrow screen: the whole screen, one column, the preview at
+ * most a third of the height above the options, the actions kept at the bottom outside the scroll.
+ */
+@media (max-width: 720px) {
+  .pg-dialog.import,
+  .pg-dialog.export {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-width: 0;
+    border-radius: 0;
+  }
+
+  .pg-dialog.import[open],
+  .pg-dialog.export[open] {
+    animation: pg-sheet-in 200ms var(--pg-ease);
+  }
+
+  .pg-dialog.import .dialog-body,
+  .pg-dialog.export .dialog-body {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .import-grid,
+  .export-grid,
+  .export-options,
+  .export-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .import-source {
+    min-height: 160px;
+  }
+
+  .export-side {
+    position: static;
+  }
+
+  .export-preview {
+    height: min(240px, 33dvh);
+  }
+
+  .import-preview {
+    height: min(150px, 33dvh);
+  }
+}
+
+/* On a touch screen the controls of both dialogs are at least 44 px tall. */
+@media (pointer: coarse) {
+  .pg-dialog:is(.import, .export)
+    :is(
+      .button,
+      select,
+      input[type="text"],
+      input[type="url"],
+      input[type="number"],
+      .segmented-option,
+      .export-tab,
+      .import-finding,
+      .switch,
+      .check,
+      summary
+    ) {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  .pg-dialog:is(.import, .export) .check,
+  .pg-dialog:is(.import, .export) summary {
+    display: flex;
+    align-items: center;
+  }
+}
+
 .profiles {
   margin: 4px 0;
   padding: 0;
@@ -2938,6 +3317,211 @@ a.pg-menu-item {
 
 .catalog-export .button {
   flex: none;
+}
+
+/*
+ * The import dialog: the source on the left, what the import would do on the right (its state,
+ * its picture, the new file). Every part keeps its size as the state changes, so nothing jumps.
+ */
+.pg-dialog.import {
+  width: min(900px, calc(100vw - 32px));
+}
+
+.import-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.import-grid .field {
+  margin: 6px 0;
+}
+
+.import-source {
+  min-height: 280px;
+}
+
+.import-check {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.import-status {
+  box-sizing: border-box;
+  height: 116px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--pg-border);
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: var(--pg-surface);
+}
+
+.import-status[data-state="complete"] {
+  --state: var(--pg-success);
+}
+
+.import-status[data-state="partial"] {
+  --state: var(--pg-warning);
+}
+
+.import-status[data-state="failed"] {
+  --state: var(--pg-error);
+}
+
+.import-status[data-state="waiting"] {
+  --state: var(--pg-muted);
+}
+
+.import-status {
+  border-left-color: var(--state);
+}
+
+.import-status:focus-visible {
+  outline: 2px solid var(--pg-focus);
+  outline-offset: 2px;
+}
+
+.import-state-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.import-state-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--state);
+}
+
+.import-state-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.import-state-title {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.import-state-detail {
+  margin: 4px 0 0 22px;
+  color: var(--pg-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.import-state-detail:empty {
+  display: none;
+}
+
+.import-state-findings {
+  margin: 6px 0 0 22px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.import-state-findings:empty {
+  display: none;
+}
+
+.import-finding {
+  display: block;
+  width: 100%;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--pg-fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.import-finding:hover {
+  background: var(--pg-surface-2);
+}
+
+.import-finding.is-error {
+  color: var(--pg-error);
+}
+
+.import-more {
+  padding: 2px 4px;
+  color: var(--pg-muted);
+}
+
+.import-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 150px;
+  box-sizing: border-box;
+  padding: 8px;
+  overflow: hidden;
+  border: 1px solid var(--pg-border);
+  border-radius: 6px;
+  background: var(--pg-surface);
+}
+
+.import-picture {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  animation: pg-fade-in var(--pg-motion-fast) var(--pg-ease);
+}
+
+@keyframes pg-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.import-preview-note {
+  color: var(--pg-muted);
+  font-size: 12px;
+}
+
+.import-preview[data-preview="picture"] .import-preview-note:not(:empty) {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--pg-bg);
+}
+
+.import-path {
+  margin: -4px 0 0;
+  color: var(--pg-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.import-input .button {
+  border-color: var(--pg-border);
+}
+
+.pg-dialog.import.dropping .import-source {
+  border-color: var(--pg-accent);
+  box-shadow: 0 0 0 2px var(--pg-accent-soft);
+}
+
+/* An action that cannot run now: it looks unavailable and still answers, with the reason. */
+.dialog-actions .button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dialog-actions .button.primary[aria-disabled="true"]:hover {
+  filter: none;
 }
 
 .import-findings {

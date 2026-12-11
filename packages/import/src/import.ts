@@ -21,8 +21,17 @@ import { printSheet, type Sheet } from "./writer.js";
 export interface ImportOptions {
   /** Skips detection. */
   readonly format?: ImportFormat;
-  /** The source's path or name: it names the diagram and resolves includes. */
+  /**
+   * The source's path or file name, when it has one: it names the diagram, is named in the
+   * sheet's header comment and resolves includes.
+   */
   readonly fileName?: string;
+  /**
+   * A name the host gives a source that has no file, such as text pasted in a dialog: it names a
+   * diagram that the source does not name, after the file name and before the diagram's kind, and
+   * is never written in the header comment.
+   */
+  readonly name?: string;
   /**
    * Reads a file for PlantUML `!include`, by a `/`-separated path that the importer has already
    * resolved and checked against `includeRoot`. Returns `undefined` when the file does not exist.
@@ -152,20 +161,21 @@ function run(text: string, options: ImportOptions, reporter: Reporter): ImportRe
     }
   }
 
-  // Ids: the source's name, the title, the Markdown heading, the file stem, the kind.
+  // Ids: the source's name, the title, the Markdown heading, the file stem, the host's name, the
+  // kind. The first three are the source's own names for the diagram: its title in the result.
   const sheetIds = new IdMap(null);
-  const diagrams: { diagram: FrontDiagram; sheet: Sheet }[] = [];
+  const diagrams: { diagram: FrontDiagram; sheet: Sheet; title: string | null }[] = [];
   for (const { outcome, heading } of outcomes) {
     if (isFailure(outcome)) {
       reporter.discard(outcome.key);
       continue;
     }
     const sheet = outcome.sheet;
+    const own = [outcome.name, sheet.title, heading ?? undefined];
     const candidates = [
-      outcome.name,
-      sheet.title,
-      heading ?? undefined,
+      ...own,
       options.fileName ? stemOf(options.fileName) : undefined,
+      options.name,
     ];
     const base =
       candidates.map((c) => (c === undefined ? "" : slugId(c, ""))).find((c) => c !== "") ??
@@ -174,7 +184,8 @@ function run(text: string, options: ImportOptions, reporter: Reporter): ImportRe
     sheet.id = id;
     if (sheet.type === "c4") sheet.model = sheetIds.unique(`${id}_model`);
     reporter.renameDiagram(outcome.key, id);
-    diagrams.push({ diagram: outcome, sheet });
+    const title = own.find((c) => c !== undefined && c.trim() !== "")?.trim() ?? null;
+    diagrams.push({ diagram: outcome, sheet, title });
   }
   if (diagrams.length === 0) return failed(format);
 
@@ -243,10 +254,11 @@ function run(text: string, options: ImportOptions, reporter: Reporter): ImportRe
     });
   }
   const index = new LineIndex(text);
-  const imported: ImportedDiagram[] = diagrams.map(({ diagram, sheet }) => ({
+  const imported: ImportedDiagram[] = diagrams.map(({ diagram, sheet, title }) => ({
     id: sheet.id,
     type: sheet.type,
     model: sheet.type === "c4" ? sheet.model : null,
+    title,
     source: {
       format: diagram.format,
       kind: diagram.kind,

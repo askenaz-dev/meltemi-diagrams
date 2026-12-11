@@ -37,6 +37,8 @@ describe("the playground's catalog", () => {
       untranslated(en, es, [
         "SVG",
         "PNG",
+        "PDF",
+        "HTML",
         "GIF",
         "MP4",
         "WebM",

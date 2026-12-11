@@ -672,6 +672,7 @@ export class CanvasSession {
       if (!connector) continue;
       const text = geometry.texts.relations.get(relation.key);
       const activation = diagram.type === "sequence" ? activationOf(diagram, relation) : undefined;
+      const numberBox = geometry.numbers?.get(relation.key);
       relations.push({
         key: relation.key,
         named: relation.id !== null,
@@ -690,6 +691,7 @@ export class CanvasSession {
         ...(text ? { text } : {}),
         ...(relation.returns !== null ? { returns: relation.returns } : {}),
         ...tagsOf(relation.key, relation.tags),
+        ...(numberBox ? { numberBox } : {}),
         ...(activation ? { activation } : {}),
       });
     }

@@ -880,6 +880,75 @@ describe("other profiles", () => {
     }
   });
 
+  describe("a message's number stays over its effects", () => {
+    const numbered = (body: string) => {
+      const text = [
+        'language "0.2"',
+        "diagram s: sequence {",
+        "  autonumber",
+        '  participant alice "Alice"',
+        '  participant john "John"',
+        body,
+        "}",
+      ].join("\n");
+      const compilation = compile(text);
+      expect(compilation.diagnostics).toEqual([]);
+      const diagram = compilation.document.diagrams[0]!;
+      const scene = layoutDiagram(compilation, diagram, {}).scene!;
+      return { scene, plan: planMotion(diagram, scene) };
+    };
+    const rolesOf = (drawn: Scene, key: string) =>
+      sceneGroups(drawn.items)
+        .find((g) => g.role === "relation" && g.id === key)!
+        .items.map((i) => (i.kind === "group" ? i.role : i.kind));
+
+    it("draws a trace's line and head before the number", () => {
+      const { scene, plan } = numbered(
+        '  alice -> john: "Hello" as hello\n  animate hello { effect trace }',
+      );
+      for (const drawn of [sceneAt(scene, plan, 700), animatedScene(scene, plan)]) {
+        const roles = rolesOf(drawn, "hello");
+        // The arrow and its head, the trace and its dot, then the label and the number on top.
+        expect(roles.slice(-4)).toEqual(["polyline", "path", "label", "number"]);
+        expect(roles.length).toBeGreaterThan(4);
+      }
+    });
+
+    it("runs particles under a reply's label and number", () => {
+      const { scene, plan } = numbered(
+        '  alice -> john: "Hello" as hello\n  john --> alice: "Great" as great\n  animate great { effect flow; particles 2 }',
+      );
+      for (const drawn of [sceneAt(scene, plan, 300), animatedScene(scene, plan)]) {
+        const roles = rolesOf(drawn, "great");
+        expect(roles.slice(-2)).toEqual(["label", "number"]);
+        expect(particleItems(drawn, "great")).toHaveLength(2);
+      }
+    });
+
+    it("puts the trace before the number of a message without label or tags", () => {
+      const { scene, plan } = numbered("  alice -> john as m\n  animate m { effect trace }");
+      const roles = rolesOf(sceneAt(scene, plan, 700), "m");
+      expect(roles[roles.length - 1]).toBe("number");
+      expect(roles.filter((r) => r === "polyline")).toHaveLength(2);
+    });
+
+    it("keeps the effect's track, which starts at the disc's centre", () => {
+      const { scene, plan } = numbered(
+        '  alice -> john: "Hello" as hello\n  animate hello { effect trace }',
+      );
+      // The track is the arrow as drawn, from its start under the disc: the number's group moves
+      // nothing along it, so the trace's head is where it was at each instant.
+      const track = plan.effects[0]!.track!;
+      const disc = sceneGroups(scene.items)
+        .find((g) => g.role === "number" && g.id === "hello")!
+        .items.find((i): i is RectItem => i.kind === "rect")!;
+      expect(track[0]).toEqual({ x: disc.x + 8, y: disc.y + 8 });
+      const head = motionStateAt(plan, 700).effects[0]!.marks[0]!;
+      expect(head.y).toBe(track[0]!.y);
+      expect(head.along).toBeGreaterThan(0);
+    });
+  });
+
   it("pulses a sequence participant on its drawn box beside an actor", () => {
     const text = [
       'language "0.2"',
