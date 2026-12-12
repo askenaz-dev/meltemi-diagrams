@@ -274,7 +274,8 @@ split dense diagrams into views.
 - Elements with a `url` draw inside an `<a href>` in their group; a picture `link` wraps everything
   drawn in one `<a href>`.
 - Every element and relation is a `<g data-id="..." data-role="element|relation">`; relation labels
-  are a nested `<g data-role="label">`. A free line is an element group whose label is nested the
+  are a nested `<g data-role="label">`, and a numbered sequence message's disc and digits a
+  nested `<g data-role="number">` after it. A free line is an element group whose label is nested the
   same way. Editors can map clicks back to ids with these attributes.
   A gantt chart's grid, tick labels, excluded days and today line are one
   `<g data-id="axis" data-role="axis">`, which sketch themes leave crisp; its sections are element

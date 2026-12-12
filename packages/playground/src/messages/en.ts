@@ -306,15 +306,36 @@ export const en = {
   /** The import dialog and the Markdown report it downloads, as the CLI's `--report` writes it. */
   import: {
     title: "Import Mermaid or PlantUML",
-    intro:
-      "Paste a Mermaid flowchart, sequence, C4, architecture or block diagram, PlantUML (component, deployment, use case, sequence, C4) or Markdown with diagram blocks. The import becomes a new file; what it could not keep is listed.",
     placeholder: "flowchart LR\n  shop[Shop] --> orders[(Orders)]",
     source: "Source",
+    sourceHint:
+      "Mermaid, PlantUML or Markdown with diagram blocks: paste it, drop a file, or paste a mermaid.live link.",
     name: "Name of the new file",
     chooseFile: "Choose a file…",
     import: "Import",
     empty: "Paste a diagram or choose a file first.",
     nothing: "Nothing could be imported.",
+    /** The status region's states: what the import would do with the source as it is. */
+    waiting: "Paste a source, drop a file or choose one.",
+    complete: (format: string, kinds: string) => `${format} · ${kinds} · imports completely`,
+    partial: (format: string, kinds: string) => `${format} · ${kinds} · imports in part`,
+    failed: "Cannot be imported",
+    counts: (mapped: number, approximated: number, dropped: number) =>
+      [
+        `${mapped} mapped`,
+        ...(approximated > 0 ? [`${approximated} approximated`] : []),
+        ...(dropped > 0 ? [`${dropped} dropped`] : []),
+      ].join(", "),
+    line: (line: number, message: string) => `Line ${line}: ${message}`,
+    more: (n: number) => `and ${n} more in the import's report`,
+    newFile: "The new file",
+    preview: (id: string) => `What the import draws: ${id}`,
+    previewMore: (n: number) => `and ${n} more`,
+    noPreview: "No preview",
+    previewSkipped: "Preview skipped for a large source",
+    linkUnreadable: "This mermaid.live link could not be read. Paste the diagram's text.",
+    readsOnly: (extensions: string) =>
+      `This dialog reads Mermaid, PlantUML and Markdown files: ${extensions}.`,
     finding: (line: number, message: string, code: string) => `Line ${line}: ${message} (${code})`,
     imported: (format: string, path: string, status: string, findings: number) =>
       `Imported ${format} into ${path}: ${status}${findings ? `, ${findings} findings` : ""}.`,
@@ -421,6 +442,36 @@ export const en = {
     language: "Language",
     languageHint:
       "The words the tool adds to the picture or the page, such as the type lines of C4 views and the player's controls.",
+    /** The format's name on its option, grouped as pictures, a page and videos. */
+    formatNames: {
+      svg: "SVG",
+      png: "PNG",
+      pdf: "PDF",
+      html: "HTML",
+      gif: "GIF",
+      webm: "WebM",
+      mp4: "MP4",
+    },
+    formatGroups: { picture: "Picture", page: "Page", video: "Video" },
+    /** The main button, named for its work. */
+    exportAs: (format: string) => `Export ${format}`,
+    recordAs: (format: string) => `Record ${format}`,
+    tabsLabel: "Views",
+    tabs: { diagram: "This diagram", profiles: "Profiles", catalog: "Catalog" },
+    more: "More options",
+    moreChanged: (n: number) => `More options · ${n} changed`,
+    backgrounds: { theme: "The theme's", transparent: "Transparent", custom: "Custom" },
+    customBackground: "Custom background",
+    customPlaceholder: "a colour or a token, such as #0b1830 or surface",
+    previewLabel: "Preview of the export",
+    previewSize: (width: number, height: number) => `${width} × ${height} px`,
+    previewVideo: (width: number, height: number, fps: number, duration: string) =>
+      `${width} × ${height} px · ${fps} fps · ${duration}`,
+    everyStoryOnly: "Every story goes into one HTML player.",
+    copy: "Copy image",
+    copied: "Copied the picture.",
+    copyFailed: (button: string) => `The picture could not be copied. ${button} downloads it.`,
+    /** The long names, as the option's title. */
     formats: {
       svg: "SVG picture",
       png: "PNG picture",
@@ -462,10 +513,14 @@ export const en = {
     effects: "Effects",
     instant: "Instant",
     instantHint: "Draws the picture at this time of the effects or the story.",
-    /** The box an entitled account sees under the theme. */
-    unbranded: "Export without the Meltemi branding",
-    unbrandedHint:
-      "Leaves out the strip at the foot of the sheet: the Meltemi mark, the wordmark and the title; the catalog's pictures follow.",
+    /** The switch everyone sees under the preview, on at each opening. */
+    branding: "Meltemi branding",
+    brandingHint:
+      "Off leaves out the strip at the foot of the sheet: the Meltemi mark, the wordmark and the title; the catalog's pictures follow.",
+    /** Said to assistive technology after the switch's name when it cannot be turned. */
+    locked: "locked",
+    brandingSignIn: "Sign in with an account that may export without the branding.",
+    brandingAdministrator: "An administrator of this service grants exports without the branding.",
     /** Said after an export made without the branding. */
     unbrandedNotice: "Without the Meltemi branding.",
     /** The line a signed-in person who is not entitled sees under the theme, and its hint. */

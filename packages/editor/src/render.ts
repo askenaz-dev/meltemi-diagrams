@@ -32,6 +32,8 @@ export interface RenderGeometry {
    * participant id or message key, in source order.
    */
   readonly tags: ReadonlyMap<string, readonly Box[]>;
+  /** Sequence diagrams under `autonumber`: the disc of every numbered message, by message key. */
+  readonly numbers?: ReadonlyMap<string, Box>;
   /** Where the labels are drawn, for the inline editor. */
   readonly texts: TextPlaces;
 }
@@ -114,6 +116,7 @@ export function renderLayout(
       rotations: layout.rotations ?? new Map(),
       radii: layout.radii ?? new Map(),
       tags: layout.tags ?? new Map(),
+      ...(layout.numbers && layout.numbers.size > 0 ? { numbers: layout.numbers } : {}),
       // The drawing without effects: the text lies where the editor types it, a sticky's in the
       // room the layout wrapped it in, a message's label in the room between its lifelines.
       texts: layout.theme

@@ -1,0 +1,20 @@
+agentflow LR
+  global
+    guide["Style guide"]@{ shape: refdoc }
+  end
+  brief["Brief"]@{ shape: input }
+  flow team["Content team"]
+    flow writer["Writer"]
+      draft["Draft copy"]@{ shape: task, description: "Writes the first draft" }
+      spellcheck["spell_check"]@{ shape: tool }
+    end
+    review["Approved?"]@{ shape: decision }
+  end
+  publish["Publish"]@{ shape: action }
+  editor@{ model: "claude-sonnet-4-20250514", instruction: "Edit for tone." }
+  brief --> draft
+  draft -- checks --> spellcheck
+  draft -.- guide
+  draft --> review
+  review -- yes --> publish
+  review --x editor

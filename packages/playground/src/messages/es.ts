@@ -286,15 +286,41 @@ export const es: typeof en = {
 
   import: {
     title: "Importar Mermaid o PlantUML",
-    intro:
-      "Pega un diagrama de Mermaid (de flujo, de secuencia, C4, de arquitectura o de bloques), de PlantUML (de componentes, de despliegue, de casos de uso, de secuencia, C4) o Markdown con bloques de diagramas. La importación se convierte en un archivo nuevo, con la lista de lo que no pudo conservar.",
     placeholder: "flowchart LR\n  shop[Tienda] --> orders[(Pedidos)]",
     source: "Código fuente",
+    sourceHint:
+      "Mermaid, PlantUML o Markdown con bloques de diagramas: pégalo, suelta un archivo o pega un enlace de mermaid.live.",
     name: "Nombre del nuevo archivo",
     chooseFile: "Elegir un archivo…",
     import: "Importar",
     empty: "Pega un diagrama o elige primero un archivo.",
     nothing: "No se pudo importar nada.",
+    waiting: "Pega un código fuente, suelta un archivo o elige uno.",
+    complete: (format, kinds) => `${format} · ${kinds} · se importa completo`,
+    partial: (format, kinds) => `${format} · ${kinds} · se importa en parte`,
+    failed: "No se puede importar",
+    counts: (mapped, approximated, dropped) =>
+      [
+        `${mapped} ${plural("es", mapped, { one: "convertido", other: "convertidos" })}`,
+        ...(approximated > 0
+          ? [
+              `${approximated} ${plural("es", approximated, { one: "aproximado", other: "aproximados" })}`,
+            ]
+          : []),
+        ...(dropped > 0
+          ? [`${dropped} ${plural("es", dropped, { one: "descartado", other: "descartados" })}`]
+          : []),
+      ].join(", "),
+    line: (line, message) => `Línea ${line}: ${message}`,
+    more: (n) => `y ${n} más en el informe de la importación`,
+    newFile: "El nuevo archivo",
+    preview: (id) => `Lo que dibuja la importación: ${id}`,
+    previewMore: (n) => `y ${n} más`,
+    noPreview: "Sin vista previa",
+    previewSkipped: "Sin vista previa para un código fuente tan largo",
+    linkUnreadable: "No se pudo leer este enlace de mermaid.live. Pega el texto del diagrama.",
+    readsOnly: (extensions) =>
+      `Este diálogo lee archivos de Mermaid, PlantUML y Markdown: ${extensions}.`,
     finding: (line, message, code) => `Línea ${line}: ${message} (${code})`,
     imported: (format, path, status, findings) =>
       `Se importó ${format} en ${path}: ${status}${findings ? `, ${findings} ${plural("es", findings, { one: "hallazgo", other: "hallazgos" })}` : ""}.`,
@@ -398,6 +424,33 @@ export const es: typeof en = {
     language: "Idioma",
     languageHint:
       "Las palabras que la herramienta agrega a la imagen o a la página, como las líneas de tipo de las vistas C4 y los controles del reproductor.",
+    formatNames: {
+      svg: "SVG",
+      png: "PNG",
+      pdf: "PDF",
+      html: "HTML",
+      gif: "GIF",
+      webm: "WebM",
+      mp4: "MP4",
+    },
+    formatGroups: { picture: "Imagen", page: "Página", video: "Vídeo" },
+    exportAs: (format) => `Exportar ${format}`,
+    recordAs: (format) => `Grabar ${format}`,
+    tabsLabel: "Vistas",
+    tabs: { diagram: "Este diagrama", profiles: "Perfiles", catalog: "Catálogo" },
+    more: "Más opciones",
+    moreChanged: (n) => `Más opciones · ${n} ${n === 1 ? "cambiada" : "cambiadas"}`,
+    backgrounds: { theme: "El del tema", transparent: "Transparente", custom: "Otro" },
+    customBackground: "Otro fondo",
+    customPlaceholder: "un color o un token, como #0b1830 o surface",
+    previewLabel: "Vista previa de la exportación",
+    previewSize: (width, height) => `${width} × ${height} px`,
+    previewVideo: (width, height, fps, duration) =>
+      `${width} × ${height} px · ${fps} fps · ${duration}`,
+    everyStoryOnly: "Todas las historias van en un único reproductor HTML.",
+    copy: "Copiar imagen",
+    copied: "Se copió la imagen.",
+    copyFailed: (button) => `No se pudo copiar la imagen. ${button} la descarga.`,
     formats: {
       svg: "Imagen SVG",
       png: "Imagen PNG",
@@ -436,9 +489,12 @@ export const es: typeof en = {
     effects: "Efectos",
     instant: "Instante",
     instantHint: "Dibuja la imagen en este momento de los efectos o de la historia.",
-    unbranded: "Exportar sin la marca de Meltemi",
-    unbrandedHint:
-      "Omite la franja al pie de la hoja: la marca de Meltemi, el nombre y el título; las imágenes del catálogo la siguen.",
+    branding: "Marca de Meltemi",
+    brandingHint:
+      "Apagada omite la franja al pie de la hoja: la marca de Meltemi, el nombre y el título; las imágenes del catálogo la siguen.",
+    locked: "bloqueado",
+    brandingSignIn: "Inicia sesión con una cuenta que pueda exportar sin la marca.",
+    brandingAdministrator: "Un administrador de este servicio concede exportar sin la marca.",
     unbrandedNotice: "Sin la marca de Meltemi.",
     donate: "Dona para exportar sin la marca de Meltemi",
     donateHint:

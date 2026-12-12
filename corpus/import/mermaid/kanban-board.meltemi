@@ -1,0 +1,57 @@
+language "0.2"
+
+// Imported from kanban-board.mmd (mermaid) by meltemi-diagrams.
+
+diagram kanban_board: free {
+  preset board
+  layout auto
+
+  group board "" {
+    layout row
+    spacing 24
+    align stretch
+    group Todo {
+      layout column
+      spacing 12
+      sticky Create_Documentation "Create Documentation"
+      sticky docs "Create Blog about the new diagram"
+    }
+    group In_progress "In progress" {
+      layout column
+      spacing 12
+      sticky id6 "Create renderer so that it works in all cases"
+    }
+    group id9 "Ready for deploy" {
+      layout column
+      spacing 12
+      sticky id8 "Design grammar" { description "knsv" }
+    }
+    group id10 "Ready for test" {
+      layout column
+      spacing 12
+      sticky id4 "Create parsing tests" {
+        description "MC-2038 · K.Sveidqvist · High"
+        url "https://yourproject.atlassian.net/browse/MC-2038"
+      }
+      sticky id66 "last item" { description "knsv · Very Low" }
+    }
+    group id11 "Done" {
+      layout column
+      spacing 12
+      sticky id5 "define getData"
+      sticky id2 "Title of diagram is more than 100 chars" {
+        description "MC-2036 · Very High"
+        url "https://yourproject.atlassian.net/browse/MC-2036"
+      }
+      sticky id3 "Update DB function" {
+        description "MC-2037 · knsv · High"
+        url "https://yourproject.atlassian.net/browse/MC-2037"
+      }
+    }
+    group id12 "Can't reproduce" {
+      layout column
+      spacing 12
+      sticky id3_2 "Weird flickering in Firefox"
+    }
+  }
+}

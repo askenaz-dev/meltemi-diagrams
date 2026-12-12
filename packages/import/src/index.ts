@@ -1,6 +1,7 @@
 export const PACKAGE_NAME = "@meltemi/diagrams-import";
 
 export { importText, type ImportOptions } from "./import.js";
+export { suggestedName } from "./name.js";
 export {
   detectFormat,
   extensionOf,

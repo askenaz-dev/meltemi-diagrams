@@ -190,6 +190,10 @@ describe("diagram import", () => {
       "architecture-beta",
       "block-beta",
       "gantt",
+      "kanban",
+      "swimlane-beta",
+      "agentflow",
+      "usecase-beta",
       "C4",
       "C4-PlantUML",
     ]);
@@ -1549,11 +1553,16 @@ describe("mermaid gantt calendars and axes", () => {
       "The configuration option `themeVariables` is not imported.",
       "The configuration option `gantt.sectionFontSize` is not imported.",
     ]);
-    // A flowchart's front matter keeps its single finding for the whole block.
+    // A flowchart reads its look and theme now, so each other setting is reported by name.
     const flow = run(
       "---\nconfig:\n  theme: forest\n  flowchart:\n    curve: basis\n---\nflowchart LR\n  a --> b\n",
     );
-    expect(flow.findings.filter((f) => f.construct === "mermaid.config")).toHaveLength(1);
+    expect(
+      flow.findings.filter((f) => f.construct === "mermaid.config").map((f) => f.message),
+    ).toEqual([
+      "The configuration option `theme` is not imported.",
+      "The configuration option `flowchart.curve` is not imported.",
+    ]);
   });
 
   it("writes the calendar of a time-based chart", () => {

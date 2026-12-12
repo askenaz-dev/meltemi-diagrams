@@ -105,7 +105,8 @@ referencias.
   código de un proyecto; las rutas se quedan en el proyecto, no se descarga nada, los tamaños tienen
   límites y los errores nunca muestran secretos.
 - Importadores ([importación](import/mermaid.md)): `flowchart`, `sequenceDiagram`, `C4*`,
-  `architecture-beta`, `block-beta` y `gantt` de Mermaid; diagramas de componentes, de despliegue, de casos
+  `architecture-beta`, `block-beta`, `gantt`, `kanban`, `swimlane-beta`, `agentflow` y `usecase-beta`
+  de Mermaid, hasta Mermaid 12.4; diagramas de componentes, de despliegue, de casos
   de uso, de secuencia y de C4-PlantUML de PlantUML, con el preprocesador; bloques de diagramas de
   archivos Markdown. Cada construcción se informa como convertida, aproximada o descartada, el
   origen nunca se modifica, y al reimportar se conservan la colocación, los estilos y los demás

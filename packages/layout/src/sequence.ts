@@ -79,6 +79,11 @@ const TAG_START_NUMBERED = 12;
 /** How far a figure's badges stand above it. */
 const BADGE_LIFT = 4;
 
+/** The disc of a message's number under `autonumber`: 16 across, centred on the arrow's start. */
+function discBox(start: Point): Box {
+  return { x: start.x - 8, y: start.y - 8, width: 16, height: 16 };
+}
+
 interface Lifeline {
   readonly participant: string;
   readonly x: number;
@@ -980,8 +985,10 @@ export function layoutSequence(input: SequenceInput): LayoutResult {
   }
   const connectors = new Map<string, ConnectorGeometry>();
   const labels = new Map<string, Box>();
+  const numbers = new Map<string, Box>();
   for (const message of messages) {
     const first = message.points[0]!;
+    if (message.number !== null) numbers.set(message.key, discBox(first));
     const lastPoint = message.points[message.points.length - 1]!;
     const toRight = message.self || lastPoint.x >= first.x;
     connectors.set(message.key, {
@@ -1014,6 +1021,7 @@ export function layoutSequence(input: SequenceInput): LayoutResult {
     bars: barGeometry,
     // The participants' badges, then the messages' pills.
     tags: new Map([...badges, ...tags]),
+    numbers,
     connectors,
     origins: new Map(),
     theme,
@@ -1421,28 +1429,6 @@ class SequenceEmitter {
       ...markerItems(local(arrow.start), stroke, strokeWidth),
       ...markerItems(local(arrow.end), stroke, strokeWidth),
     );
-    if (message.number !== null) {
-      const start = message.points[0]!;
-      items.push(
-        this.rect(
-          { x: start.x - 8, y: start.y - 8, width: 16, height: 16 },
-          8,
-          style.stroke ?? theme.ink,
-          "none",
-          0,
-        ),
-      );
-      items.push(
-        this.text(
-          start.x,
-          start.y,
-          String(message.number),
-          Math.round(scale.relationLabel * 0.85),
-          700,
-          theme.surface,
-        ),
-      );
-    }
     if (message.label && message.label.lines.length > 0) {
       // One text a line, centred, the first where a one-line label is drawn.
       const { box, lines, line, text: written } = message.label;
@@ -1464,7 +1450,29 @@ class SequenceEmitter {
         ),
       });
     }
-    // The pills of its tags, over the arrow and after the label, so that particles run under both.
+    // Its number, a group of its own after the label, so that whatever is drawn along the arrow
+    // (a trace, particles, the canvas's outline) passes under the disc and the digits.
+    if (message.number !== null) {
+      const start = message.points[0]!;
+      items.push({
+        kind: "group",
+        id: message.key,
+        role: "number",
+        items: [
+          this.rect(discBox(start), 8, style.stroke ?? theme.ink, "none", 0),
+          this.text(
+            start.x,
+            start.y,
+            String(message.number),
+            Math.round(scale.relationLabel * 0.85),
+            700,
+            theme.surface,
+          ),
+        ],
+      });
+    }
+    // The pills of its tags, over the arrow and after the label and the number, so that particles
+    // run under them all.
     items.push(...this.tags(message.key, relation.tags, message.tags));
     return {
       kind: "group",

@@ -103,6 +103,28 @@ describe("story frames", () => {
     expect(group(frame(800), "save", "relation")!.opacity).toBeUndefined();
   });
 
+  it("traces a numbered message under its label and its number", () => {
+    const { frame } = setup(
+      [
+        'language "0.2"',
+        "diagram talk: sequence {",
+        "  autonumber",
+        '  participant alice "Alice"',
+        '  participant john "John"',
+        '  alice -> john: "Hello" as hello { tag "v2" }',
+        "}",
+        "story s for talk {",
+        "  scene one { trace hello over 1s }",
+        "}",
+      ].join("\n"),
+    );
+    const roles = group(frame(500), "hello", "relation")!.items.map((i) =>
+      i.kind === "group" ? i.role : i.kind,
+    );
+    // The arrow and its head, the trace and its dot, then the label, the number and the pill.
+    expect(roles).toEqual(["polyline", "path", "polyline", "path", "label", "number", "tag"]);
+  });
+
   it("draws a trace halfway and suspends the relation's flow", () => {
     const { frame, views } = setup(purchase);
     // `trace request over 1200ms` runs from 1800 to 3000.

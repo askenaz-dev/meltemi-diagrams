@@ -7,7 +7,9 @@ import {
 import {
   CanvasSession,
   ProjectSessions,
+  analyzeDocument,
   isCanvasMessage,
+  renderDiagram,
   moveFileEdits,
   stepsRejected,
   type CanvasAction,
@@ -22,7 +24,7 @@ import {
   type Diagnostic,
   type TextEdit,
 } from "@meltemi/diagrams-language";
-import { MANIFEST_NAME, type Workspace } from "@meltemi/diagrams-project";
+import { MANIFEST_NAME, projectThemeSetting, type Workspace } from "@meltemi/diagrams-project";
 import { newDiagramText } from "./explorer/tree-model.js";
 import { History, type Selection } from "./history.js";
 import { MemoryHost, ROOT, isTextContent } from "./files.js";
@@ -925,6 +927,38 @@ export class Studio {
       });
     }
     return outlines;
+  }
+
+  /**
+   * The picture of the first diagram of a sheet that is not in the project, such as an import
+   * before it is made: compiled alone, laid out with the project's fonts, icons, engine and built-in
+   * default theme, and drawn with outlined text so that an image shows it as the canvas would.
+   * Undefined when no diagram of the sheet draws.
+   */
+  previewSheet(text: string): Promise<{ svg: string; id: string; diagrams: number } | undefined> {
+    return this.settled(() => {
+      const workspace = this.workspace;
+      const fonts = this.sessions.fontsFor(workspace);
+      const assets = workspace.assets();
+      const setting = projectThemeSetting(workspace.manifest().manifest);
+      const analysis = analyzeDocument({
+        text,
+        layout: {
+          measurer: fonts,
+          icons: assets.registry,
+          engine: this.sessions.engine,
+          locale: this.sessions.contentLocale(workspace),
+          ...(setting?.kind === "built-in" ? { defaultTheme: setting.name } : {}),
+        },
+        icons: assets.registry,
+        fonts,
+      });
+      const first = analysis.diagrams.find((d) => d.layout?.scene);
+      const svg = first && renderDiagram(analysis, first.id, { fonts: "outlined" })?.svg;
+      return first && svg
+        ? { svg, id: first.id, diagrams: analysis.compilation.document.diagrams.length }
+        : undefined;
+    });
   }
 
   /** Runs work that reads fonts and icons until every file it reads has arrived. */

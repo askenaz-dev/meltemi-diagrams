@@ -81,7 +81,9 @@ cuatro flechas.
 `kind sync` es el valor predeterminado y nunca se escribe. Los mensajes aceptan `description`,
 `class`, `kind` y `tag` ([marcas](#marcas)); `label <message> at 50% offset (dx, dy)` en
 `placement` mueve una etiqueta, con todas sus líneas, a lo largo de su flecha. `autonumber` numera
-los mensajes desde 1 en pequeños discos; `autonumber 10` empieza en 10.
+los mensajes desde 1 en pequeños discos; `autonumber 10` empieza en 10. El disco de un mensaje se
+dibuja sobre su flecha: un recorrido, sus partículas y el contorno de selección del lienzo pasan
+por debajo, así que el número sigue siendo legible.
 
 La etiqueta de un mensaje queda en una línea y separa a sus dos participantes tanto como necesita
 ([columnas](#disposición)). Cuando un `gap` negativo, o un `spacing` menor que el de por defecto,

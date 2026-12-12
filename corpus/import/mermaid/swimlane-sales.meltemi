@@ -1,0 +1,22 @@
+language "0.2"
+
+// Imported from swimlane-sales.mmd (mermaid) by meltemi-diagrams.
+
+diagram swimlane_sales: flow {
+  direction LR
+  layout auto
+
+  group sales "Sales team" {
+    node lead "Qualify lead"
+    node quote "Prepare quote"
+  }
+  group finance "Finance team" {
+    decision review "Terms OK?"
+    node approve "Approve quote"
+  }
+
+  lead -> quote
+  quote -> review
+  review -> approve: "yes"
+  review -> quote: "no"
+}

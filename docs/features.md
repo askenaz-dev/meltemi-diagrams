@@ -92,7 +92,7 @@ walks through the common path, and the [documentation index](README.md) lists ev
   compatibility; no code from a project ever runs; paths stay in the project, nothing is fetched,
   sizes are bounded, and errors never show secrets.
 - Importers ([import](import/mermaid.md)): Mermaid `flowchart`, `sequenceDiagram`, `C4*`, `architecture-beta`,
-  `block-beta` and `gantt`; PlantUML component, deployment, use case, sequence and C4-PlantUML diagrams,
+  `block-beta`, `gantt`, `kanban`, `swimlane-beta`, `agentflow` and `usecase-beta`, up to Mermaid 12.4; PlantUML component, deployment, use case, sequence and C4-PlantUML diagrams,
   with the preprocessor; diagram blocks of Markdown files. Every construct is reported as mapped,
   approximated or dropped, the source is never changed, and re-importing keeps the placement,
   styles and other adjustments made since (`meltemi-diagrams import`, and three commands in VS

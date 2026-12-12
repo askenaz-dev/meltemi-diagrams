@@ -24,25 +24,54 @@ const PARTICIPANT_TYPES: Readonly<Record<string, string>> = {
   queue: "queue",
 };
 
-/** What an arrow without an exact equivalent loses, by its key in the catalogs. */
-type ArrowNote = keyof ReturnType<typeof messages>["sequence"]["arrows"];
+/** How a Mermaid arrow maps: its line, its kind, and the head the sheet writes. */
+interface ArrowInfo {
+  dashed: boolean;
+  async: boolean;
+  twoWay?: boolean;
+  /** The head written with `arrowhead` when it is not the message's own. */
+  head?: "cross" | "none";
+  /** A half arrow, which is drawn with the message's own head and reported. */
+  half?: boolean;
+  /** A reverse half arrow: its head is at the left participant, so the message goes right to left. */
+  reverse?: boolean;
+}
 
-/** Mermaid arrows, longest first, and how each maps. */
-const ARROWS: readonly (readonly [
-  string,
-  { dashed: boolean; async: boolean; exact: boolean; twoWay?: boolean; note?: ArrowNote },
-])[] = [
-  ["<<-->>", { dashed: true, async: false, exact: true, twoWay: true }],
-  ["<<->>", { dashed: false, async: false, exact: true, twoWay: true }],
-  ["-->>", { dashed: true, async: false, exact: true }],
-  ["->>", { dashed: false, async: false, exact: true }],
-  ["--x", { dashed: true, async: false, exact: false, note: "cross" }],
-  ["-x", { dashed: false, async: false, exact: false, note: "cross" }],
-  ["--)", { dashed: true, async: true, exact: true }],
-  ["-)", { dashed: false, async: true, exact: true }],
-  ["-->", { dashed: true, async: false, exact: false, note: "reply" }],
-  ["->", { dashed: false, async: false, exact: false, note: "call" }],
+/**
+ * Mermaid arrows, longest first so that a token never matches inside a longer one, and how each
+ * maps. The sixteen half arrows of Mermaid 11.13 are as its sequence lexer writes them.
+ */
+const ARROWS: readonly (readonly [string, ArrowInfo])[] = [
+  ["<<-->>", { dashed: true, async: false, twoWay: true }],
+  ["<<->>", { dashed: false, async: false, twoWay: true }],
+  ["--|\\", { dashed: true, async: false, half: true }],
+  ["--|/", { dashed: true, async: false, half: true }],
+  ["--\\\\", { dashed: true, async: false, half: true }],
+  ["--//", { dashed: true, async: false, half: true }],
+  ["/|--", { dashed: true, async: false, half: true, reverse: true }],
+  ["\\|--", { dashed: true, async: false, half: true, reverse: true }],
+  ["//--", { dashed: true, async: false, half: true, reverse: true }],
+  ["\\\\--", { dashed: true, async: false, half: true, reverse: true }],
+  ["-->>", { dashed: true, async: false }],
+  ["->>", { dashed: false, async: false }],
+  ["-|\\", { dashed: false, async: false, half: true }],
+  ["-|/", { dashed: false, async: false, half: true }],
+  ["-\\\\", { dashed: false, async: false, half: true }],
+  ["-//", { dashed: false, async: false, half: true }],
+  ["/|-", { dashed: false, async: false, half: true, reverse: true }],
+  ["\\|-", { dashed: false, async: false, half: true, reverse: true }],
+  ["//-", { dashed: false, async: false, half: true, reverse: true }],
+  ["\\\\-", { dashed: false, async: false, half: true, reverse: true }],
+  ["--x", { dashed: true, async: false, head: "cross" }],
+  ["-x", { dashed: false, async: false, head: "cross" }],
+  ["--)", { dashed: true, async: true }],
+  ["-)", { dashed: false, async: true }],
+  ["-->", { dashed: true, async: false, head: "none" }],
+  ["->", { dashed: false, async: false, head: "none" }],
 ];
+
+/** A number as Mermaid's `autonumber` reads it: digits, and a point with one or two digits. */
+const NUMBER = String.raw`\d+(?:\.\d{1,2})?`;
 
 interface Frame {
   operator: string;
@@ -63,6 +92,8 @@ export class SequenceReader {
   private box: SeqGroup | null = null;
   private readonly counters = new Map<string, number>();
   private readonly pendingDestroy = new Map<string, string[]>();
+  /** How many messages were named, for `m<n>`. */
+  private named = 0;
 
   constructor(
     private readonly ctx: FrontContext,
@@ -180,10 +211,14 @@ export class SequenceReader {
     }
     let source = m[2]!.trim();
     let kind = word;
+    let alias: string | undefined;
     const meta = /^(.+?)@\{([\s\S]*)\}$/.exec(source);
     if (meta) {
       source = meta[1]!.trim();
-      const type = readFields(meta[2]!.replace(/"(\w+)"\s*:/g, "$1:")).get("type");
+      const fields = readFields(meta[2]!.replace(/"(\w+)"\s*:/g, "$1:"));
+      alias = fields.get("alias");
+      if (alias !== undefined) this.reporter.mapped("sequence.participant.alias");
+      const type = fields.get("type");
       if (type !== undefined) {
         const mapped = PARTICIPANT_TYPES[type];
         if (mapped) kind = mapped;
@@ -199,8 +234,10 @@ export class SequenceReader {
     const p = this.participant(source, st.span, kind);
     if (!existing || kind !== "participant") p.kind = kind;
     p.comments.push(...st.comments);
-    if (m[3] !== undefined) {
-      const label = cleanLabel(m[3], this.reporter, st.span);
+    // `as` names the participant first, then the inline alias, then the source's own id.
+    const written = m[3] ?? alias;
+    if (written !== undefined && written.trim() !== "") {
+      const label = cleanLabel(written, this.reporter, st.span);
       p.label = label === p.id ? null : label;
     } else if (p.id !== source) p.label = source;
     this.reporter.mapped(`sequence.${kind}`);
@@ -273,7 +310,7 @@ export class SequenceReader {
   }
 
   private autonumber(st: Statement): void {
-    const m = /^autonumber(?:\s+(\d+))?(?:\s+(\d+))?\s*$/.exec(st.text);
+    const m = new RegExp(`^autonumber(?:\\s+(${NUMBER}))?(?:\\s+(${NUMBER}))?\\s*$`).exec(st.text);
     if (/^autonumber\s+off\s*$/.test(st.text)) {
       this.reporter.dropped("sequence.autonumber.off", st.span, messages().sequence.autonumberOff);
       return;
@@ -286,9 +323,11 @@ export class SequenceReader {
       );
       return;
     }
-    this.sheet.autonumber = m[1] !== undefined ? Number(m[1]) : 1;
+    // The language counts from a whole number by one: the whole part of the start is kept.
+    this.sheet.autonumber = m[1] !== undefined ? Math.floor(Number(m[1])) : 1;
     this.reporter.mapped("sequence.autonumber");
-    if (m[2] !== undefined && m[2] !== "1") {
+    const decimal = m[1] !== undefined && Number(m[1]) !== Math.floor(Number(m[1]));
+    if (decimal || (m[2] !== undefined && Number(m[2]) !== 1)) {
       this.reporter.approximated(
         "sequence.autonumber.step",
         st.span,
@@ -401,7 +440,7 @@ export class SequenceReader {
     const head = colon < 0 ? t : t.slice(0, colon);
     const label = colon < 0 ? "" : t.slice(colon + 1);
     // Arrows ending in `>` or `)` first, so `order-xyz->>b` is not read as a `-x` message.
-    let found: { index: number; arrow: string; info: (typeof ARROWS)[number][1] } | null = null;
+    let found: { index: number; arrow: string; info: ArrowInfo } | null = null;
     for (const pass of [false, true]) {
       for (const [arrow, info] of ARROWS) {
         if (arrow.endsWith("x") !== pass) continue;
@@ -413,6 +452,17 @@ export class SequenceReader {
     if (!found) return false;
     let from = head.slice(0, found.index).trim();
     let to = head.slice(found.index + found.arrow.length).trim();
+    // `()` beside the arrow is a central connection at that end, never part of a name.
+    let fromCentral = false;
+    let toCentral = false;
+    if (from.endsWith("()")) {
+      fromCentral = true;
+      from = from.slice(0, -2).trim();
+    }
+    if (to.startsWith("()")) {
+      toCentral = true;
+      to = to.slice(2).trim();
+    }
     let activate = false;
     let deactivate = false;
     if (to.startsWith("+")) {
@@ -422,35 +472,58 @@ export class SequenceReader {
       deactivate = true;
       to = to.slice(1).trim();
     }
+    if (!toCentral && to.startsWith("()")) {
+      toCentral = true;
+      to = to.slice(2).trim();
+    }
     if (from === "" || to === "" || /\s/.test(from) || /\s/.test(to)) return false;
     from = from.replace(/^\+|^-/, "");
-    const a = this.participant(from, st.span);
-    const b = this.participant(to, st.span);
+    const info = found.info;
+    // A reverse half arrow has its head at the left participant: the message goes right to left.
+    const left = this.participant(from, st.span);
+    const right = this.participant(to, st.span);
+    const [a, b] = info.reverse ? [right, left] : [left, right];
     const text = cleanLabel(label, this.reporter, st.span);
+    // The heads the language writes as styles: a circle at a central connection, else the arrow's.
+    const props: [string, string][] = [];
+    const end = (info.reverse ? fromCentral : toCentral) ? "circle" : info.head;
+    const start = (info.reverse ? toCentral : fromCentral) ? "circle" : undefined;
+    if (start !== undefined) props.push(["arrowtail", start]);
+    if (end !== undefined) props.push(["arrowhead", end]);
+    let id: string | undefined;
+    if (props.length > 0) {
+      for (;;) {
+        const name = `m${++this.named}`;
+        if (this.ids.reserve(name)) {
+          id = name;
+          break;
+        }
+      }
+      this.sheet.styles.push({ targets: [id], props });
+    }
     this.events.push({
       type: "message",
       from: a.id,
       to: b.id,
-      dashed: found.info.dashed,
-      ...(found.info.twoWay ? { twoWay: true } : {}),
-      async: found.info.async,
+      dashed: info.dashed,
+      ...(info.twoWay ? { twoWay: true } : {}),
+      async: info.async,
       ...(text !== "" ? { label: text } : {}),
+      ...(id !== undefined ? { id } : {}),
       comments: [...st.comments],
     });
-    if (found.info.exact) this.reporter.mapped(`sequence.message.${found.arrow}`);
-    else {
-      this.reporter.approximated(
-        `sequence.message.${found.arrow}`,
-        st.span,
-        messages().sequence.arrows[found.info.note!],
-      );
+    if (info.half) {
+      this.reporter.approximated("sequence.message.half", st.span, messages().sequence.halfArrow);
+    } else this.reporter.mapped(`sequence.message.${found.arrow}`);
+    if (fromCentral || toCentral) {
+      this.reporter.approximated("sequence.message.central", st.span, messages().sequence.central);
     }
     if (activate) {
-      this.events.push({ type: "activate", target: b.id, comments: [] });
+      this.events.push({ type: "activate", target: right.id, comments: [] });
       this.reporter.mapped("sequence.activation.shorthand");
     }
     if (deactivate) {
-      this.events.push({ type: "deactivate", target: a.id, comments: [] });
+      this.events.push({ type: "deactivate", target: left.id, comments: [] });
       this.reporter.mapped("sequence.activation.shorthand");
     }
     for (const id of [a.id, b.id]) {
