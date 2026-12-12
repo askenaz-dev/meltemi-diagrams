@@ -2,7 +2,9 @@
 
 ## Purpose
 Sequence diagrams are laid out without an engine: columns from the measured heads and `gap`, rows from the events in order and `space`, with lifelines, activation bars, messages, notes, fragment frames, dividers, delays and numbering, and the geometry editors need.
+
 ## Requirements
+
 ### Requirement: Columns
 `layoutDiagram` SHALL lay out sequence diagrams without an engine. Participants SHALL be columns in source order, with heads measured from their labels. Adjacent centres SHALL be at half of each head plus the diagram's `spacing` (40 scaled by the theme's label size when none is written) plus the `gap` after the left participant and the `gap` before the right one when their sum is positive, and never closer than half of each head plus 8, a head counting as the wider of itself and its row of tags; they SHALL be pushed apart as far as the messages between them need on one line: each label's width plus 24, plus 22 when `autonumber` is on, and the row of a message's tags plus 24, the disc and the arrowhead; and as far as self-calls (whose labels stay on one line beside the loop) and side notes need. That is the pair's natural distance, and a positive `gap` absorbed by a longer label SHALL stay silent. A pull SHALL bring the pair closer than its natural distance by its amount: a negative sum of the two `gap`s, and a `spacing` below the default by the difference (the natural distance then counting the default). The pull SHALL stop at the pair's floor: half of each head plus 8, the longest word of each label between them (its words split at spaces and `\n`) plus 24 and the disc, the row of a message's tags plus 24, the disc and the arrowhead, self-calls and side notes; a message spanning several columns SHALL push the natural columns with its whole label and the pulled ones with its longest word. A creating message, whose arrow ends on the near edge of the head it makes, SHALL count half that head on top of each of these lengths, and its label's room SHALL be the arrow's length minus 24 and the disc. A label left less room than its width wraps ("Message labels wrap"). A `gap` before the first participant SHALL add room left of it and a `gap` after the last SHALL add room right of it, inside the drawing. When a negative `gap` cannot be honoured because of that floor, the layout SHALL report `layout.gap-floor` (warning) on the `gap` statement, naming the amount applied, measured from the natural distance.
 
@@ -217,3 +219,25 @@ Every activation bar SHALL be drawn as its own scene group inside its participan
 - **WHEN** a sequence diagram contains `style m1 { fontSize 300 }`
 - **THEN** `prop.invalid-value` is reported on `300` naming the range 6 to 160, and the diagram is laid out with the theme's size
 
+### Requirement: A message's number is drawn over its arrow
+Under `autonumber`, the disc and the number of a message SHALL be one scene group of role
+`number` whose id is the message's key, inside the message's group after its label group and
+before the groups of its tags, so that whatever is drawn along the arrow passes under it.
+`LayoutResult.numbers` SHALL give each numbered message's disc as a box in diagram coordinates.
+The disc's place, size, colours and number SHALL stay as "Sequence drawing" gives them.
+
+#### Scenario: The number's group
+- **WHEN** `alice -> john: "Hello" as hello` is laid out under `autonumber`
+- **THEN** the group of `hello` holds, in this order, the arrow's line and head, its label group, and a group of role `number` and id `hello` with the disc and the text `1`; and `numbers` gives `hello` a box 16 units wide and high, centred on the arrow's start
+
+#### Scenario: With tags
+- **WHEN** the same message has `tag "v2"`
+- **THEN** the group of role `number` follows the label group and precedes the pill's group
+
+#### Scenario: The same picture
+- **WHEN** a numbered sequence diagram whose labels do not reach its discs is exported as SVG without effects before and after this requirement
+- **THEN** the two pictures paint the same pixels
+
+#### Scenario: Without numbers
+- **WHEN** the diagram has no `autonumber`
+- **THEN** no group of role `number` is drawn and `numbers` is empty
