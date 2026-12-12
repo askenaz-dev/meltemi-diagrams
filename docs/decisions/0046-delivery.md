@@ -13,8 +13,8 @@ for published catalogs (both domains registered at Dynadot), the free plans of G
 Cloudflare, and with two rules: every piece of infrastructure configuration is Terraform, and
 everything runs as GitHub pipelines, never from a machine.
 
-The family's Terraform lives in the Meltemi Web repository (`packages/infra`, its decision 0004),
-which already holds what the family shares. It declares, for this product, the Workers
+The family's Terraform lives in the private Meltemi Workspace repository (`packages/infra`).
+Web's decision 0004 records the original placement. The workspace declares the Workers
 `meltemi-diagrams-cloud` and `meltemi-diagrams-publish` as entities with no `workers.dev` and no
 preview address, their Custom Domains `diagrams.meltemi.dev` and `meltemi.page`, the D1 database,
 the R2 bucket, the Secrets Store's `FORMS_SECRET`, `IDENTITY_EVENTS_SECRET` and `ADMIN_SUBS`, this

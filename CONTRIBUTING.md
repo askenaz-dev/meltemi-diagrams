@@ -52,8 +52,8 @@ The repository is [askenaz-dev/meltemi-diagrams](https://github.com/askenaz-dev/
 `pnpm vscode:test`, which downloads VS Code, stays a local step of [releasing](RELEASING.md). A
 successful push CI on `main` releases the packages and extension (`release.yml`) and deploys the
 hosted service if its source is still current (`deploy.yml`). Version tags are reserved by delivery;
-maintainers do not create them manually. The infrastructure they run on is the family's Terraform, in the
-Meltemi Web repository ([decision 0046](docs/decisions/0046-delivery.md)).
+maintainers do not create them manually. The family's Terraform lives in the private Meltemi
+Workspace repository ([decision 0046](docs/decisions/0046-delivery.md)).
 
 ## Changing the language
 
