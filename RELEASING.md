@@ -47,13 +47,13 @@ must not move the stable/default pointer. This documentation correction does not
 publication policy. See [GitHub's release rules](https://docs.github.com/en/rest/releases/releases#create-a-release).
 
 npm, Visual Studio Marketplace, Open VSX and GitHub run independently after the build. The final
-summary fails if any channel is incomplete. The family's Terraform in Meltemi Web supplies
+summary fails if any channel is incomplete. The family's Terraform in Meltemi Workspace supplies
 deployment configuration from its `infrastructure` environment, and `NPM_TOKEN` until npm's trusted
 publishers replace it. npm and both extension registries use separate GitHub OIDC registrations.
 
 After the GitHub release, **tell the web** starts Meltemi Web's deploy, whose documentation portal
 at docs.meltemi.dev builds from each product's latest release. It reads `WEB_DISPATCH_TOKEN`, the
-narrow token (Actions read and write on `meltemi-web` only) that Web's Terraform places here, never
+narrow token (Actions read and write on `meltemi-web` only) that Workspace's Terraform places here, never
 its admin token. Until the owner creates it the job warns and passes, and the portal updates on the
 web's next deploy. It is not a publishing channel, so the summary leaves it out.
 
@@ -107,7 +107,7 @@ unless a publication uses it within two days, so a release follows the registrat
 they are saved. `npm trust github` sets everything but the dist-tag permission, which only the web
 form grants. `NPM_TOKEN` retires once a release's npm job reports all twenty packages through
 trusted publishing: in each package's **Settings** → **Publishing access** choose **Require
-two-factor authentication and disallow tokens**, remove the token from Meltemi Web's Terraform and
+two-factor authentication and disallow tokens**, remove the token from Meltemi Workspace's Terraform and
 its `infrastructure` environment, and revoke it in npmjs.com → **Access Tokens**. From then on a
 package without a matching registration fails the npm channel instead of falling back. The `npm`
 environment restriction is intentional for the same reason as Open VSX's. See
