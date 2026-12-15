@@ -61,7 +61,13 @@ function main() {
     process.stderr.write(`${NOT_FOUND}\n`);
     process.exit(1);
   }
-  const child = spawn(process.execPath, args, { cwd: folder, stdio: "inherit" });
+  const child = spawn(process.execPath, args, {
+    cwd: folder,
+    stdio: ["pipe", "inherit", "inherit"],
+  });
+  // Forward EOF explicitly. Inherited stdin can leave the MCP child waiting on Windows.
+  child.stdin.on("error", () => process.stdin.unpipe(child.stdin));
+  process.stdin.pipe(child.stdin);
   for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));
   child.on("error", (error) => {
     process.stderr.write(`meltemi-diagrams plugin: ${error.message}\n${NOT_FOUND}\n`);

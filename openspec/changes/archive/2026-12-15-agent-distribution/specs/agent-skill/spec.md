@@ -1,7 +1,11 @@
 ## MODIFIED Requirements
 
 ### Requirement: The skill ships with the command line
-The `@meltemi/diagrams-cli` package SHALL hold the `meltemi-diagrams` skill under `skills/meltemi-diagrams/` (its `SKILL.md`, `reference/` and `examples/`), the same files with the same content as the repository's `skills/meltemi-diagrams/`, and the agent setup prompt under `agent-setup/prompt.md`; `pnpm skills:sync` SHALL write the skill's copy as it writes `.claude/skills`, `.agents/skills` and the public plugin's `plugins/meltemi-diagrams/skills`, and a test SHALL fail when a copy differs. `pnpm release:check` SHALL fail naming the path when the packed CLI tarball lacks `skills/meltemi-diagrams/SKILL.md` or `agent-setup/prompt.md`.
+The CLI package SHALL ship the canonical `meltemi-diagrams` skill in `skills/meltemi-diagrams/` and the setup prompt in `agent-setup/prompt.md`. `pnpm skills:sync` SHALL update the CLI, Claude Code, Codex and public plugin copies. A test SHALL identify divergent copies. The release check SHALL identify a packaged CLI missing either entry.
+
+#### Scenario: The CLI tarball carries both entries
+- **WHEN** `pnpm release:check` inspects the packed CLI
+- **THEN** it requires `skills/meltemi-diagrams/SKILL.md` and `agent-setup/prompt.md` and names either missing path
 
 #### Scenario: The package's copy follows the canonical skill
 - **WHEN** `skills/meltemi-diagrams/reference/c4.md` changes and `pnpm skills:sync` runs
@@ -20,7 +24,11 @@ The `@meltemi/diagrams-cli` package SHALL hold the `meltemi-diagrams` skill unde
 - **THEN** the check fails naming `package/agent-setup/prompt.md` as missing
 
 ### Requirement: The installed skill names the installed command
-The canonical `SKILL.md`, references (`reference/cloud.md` included) and examples SHALL name the command line as it is installed: `mdg <command>` for every command (in the examples, only their comments name commands), `mdg preview` serving the folder, and "the project's folder" for where commands run; `npx @meltemi/diagrams-cli@latest` SHALL stay as written. The only `pnpm` of the skill SHALL be the sentence of "Before you start" saying that inside the Meltemi Diagrams repository `pnpm mdg <command>` runs the same command. `skill install` SHALL copy the files without changing a byte, so that every copy and every way of installing gives the same text.
+The canonical skill SHALL use the installed `mdg` command in its instructions. Its commands SHALL run from the project's folder. The installed copy SHALL match the canonical skill byte for byte.
+
+#### Scenario: Command wording in copies and examples
+- **WHEN** the skill and its examples name commands
+- **THEN** they use `mdg <command>`, name commands only in comments in examples, use `mdg preview` to serve the folder, keep `npx @meltemi/diagrams-cli@latest` where documented, and mention `pnpm` only in the repository-specific Before you start sentence
 
 #### Scenario: Commands rewritten
 - **WHEN** the canonical skill is read
@@ -35,7 +43,15 @@ The canonical `SKILL.md`, references (`reference/cloud.md` included) and example
 - **THEN** each file written equals the package's file byte for byte
 
 ### Requirement: The skill's front matter and size
-`skills/meltemi-diagrams/SKILL.md` SHALL start with front matter holding `name: meltemi-diagrams`, a `description` of at most 1,024 characters that begins with when to use the skill before what it covers and names every profile of the language and every source that `import` reads, `license: MIT` and `metadata` with `version` equal to the product version (`CLI_VERSION`); `pnpm release:version <x.y.z>` SHALL write that version; the skills test SHALL fail when a key is missing, the description is longer or omits a profile or a source, the version differs, or `SKILL.md` has more than 500 lines or more than 32,000 bytes counted with LF line ends. The workflow SHALL open with a "Before you start" paragraph, within the file's first 40 lines, saying that `mdg --version` says which version is there, that where `mdg` is not on the path `npx @meltemi/diagrams-cli@latest <command>` runs the same command, and that inside the Meltemi Diagrams repository `pnpm mdg <command>` does; that new sheets go under `diagrams/`, or where the project keeps them; and that cloud commands run only when the person asks and no token (`mdg_…`) is printed, read, copied or committed. Its validation step SHALL name the summary line `Checked 1 file: 0 errors, 0 warnings.` as what success prints, and its review step SHALL say that `mdg preview` starts a server, to run when the person wants to look and to say how to stop. The cloud commands SHALL be described in `reference/cloud.md`, listed under Reference, and `SKILL.md` SHALL name none of them.
+The canonical skill SHALL declare its name, use-case description, MIT license and product version in front matter. The release script SHALL stamp the version. The skills test SHALL enforce the limits, version, required fields and description coverage. The initial instructions and validation and review steps SHALL describe the installed CLI behavior.
+
+#### Scenario: Front matter describes the supported input
+- **WHEN** the skills test validates the canonical front matter
+- **THEN** it requires the name `meltemi-diagrams`, a description of at most 1,024 characters that starts with when to use the skill and names every language profile and import source, `license: MIT`, and `metadata.version` equal to `CLI_VERSION`
+
+#### Scenario: The workflow describes the installed CLI
+- **WHEN** someone opens `SKILL.md`
+- **THEN** the Before you start paragraph is within 40 lines and explains `mdg --version`, the npm fallback, the repository-specific `pnpm mdg` command and the project diagram folder. It restricts cloud commands to a user's request and prohibits reading, printing, copying or committing tokens. The validation step cites `Checked 1 file: 0 errors, 0 warnings.` and the review step explains when to start `mdg preview` and how to stop it. The cloud commands appear in the linked cloud reference.
 
 #### Scenario: The front matter
 - **WHEN** the skills test reads `SKILL.md` with `CLI_VERSION` at `1.10.0`

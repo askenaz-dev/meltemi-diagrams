@@ -73,3 +73,23 @@ pushed.
   release tests extended.
 - `pnpm release:check`: the release is ready; `plugins/` is in no package.
 - `openspec validate agent-distribution --strict`: valid.
+
+## Published distribution check, 15 December 2026
+
+The public `main` at `0b868cbec74c` was installed from GitHub in two disposable
+client configurations on Windows. Claude Code 2.1.336 reported its installed
+plugin enabled at that commit. Codex CLI 0.178.0-alpha.5 reported the same
+marketplace plugin enabled and displayed its checked-in manifest version,
+1.11.0. The installed skill files matched byte for byte.
+
+With the published CLI v1.11.61 in an empty fixture project, the Claude Code
+launcher and Codex's configured stdio command both listed `inspect_story`,
+`preview`, and `validate`. Both checked and rendered the same three-step SVG
+with identical output. The test exercised the installed paths and protocol
+without an account-backed model turn.
+
+The published Claude Code launcher answered the requests but needed to be
+stopped after stdio input closed on Windows. The corrected launcher forwarded
+EOF, reproduced the identical preview, and exited cleanly. Both the corrected
+launcher and the registered Codex command initialized in under one second
+during this run.

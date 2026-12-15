@@ -199,14 +199,21 @@ describe("the launcher", () => {
     writeFileSync(join(cli, "package.json"), JSON.stringify({ bin: { mdg: "bin.mjs" } }));
     writeFileSync(
       join(cli, "bin.mjs"),
-      "process.stdout.write(JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }));\n",
+      "let input = ''; for await (const chunk of process.stdin) input += chunk;\n" +
+        "process.stdout.write(JSON.stringify({ input, args: process.argv.slice(2), cwd: process.cwd() }));\n",
     );
     const nested = join(project, "docs");
     mkdirSync(nested);
-    const run = spawnSync(process.execPath, [LAUNCHER, nested], { encoding: "utf8" });
+    const run = spawnSync(process.execPath, [LAUNCHER, nested], {
+      input: "fixture request\n",
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    expect(run.error).toBeUndefined();
     expect(run.status, run.stderr).toBe(0);
     const seen = JSON.parse(run.stdout);
     expect(seen.args).toEqual(["mcp", "--stdio", "--folder", nested]);
     expect(seen.cwd).toBe(nested);
+    expect(seen.input).toBe("fixture request\n");
   });
 });
